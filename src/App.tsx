@@ -10,6 +10,7 @@ import { Actions } from './pages/Actions'
 import { Reports } from './pages/Reports'
 import { Settings } from './pages/Settings'
 import { Projects } from './pages/Projects'
+import { Guide } from './pages/Guide'
 import { Button, Empty } from './ui/kit'
 import { resetDemo } from './db/demo'
 
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="actions" element={guard(<Actions />)} />
         <Route path="reports" element={guard(<Reports />)} />
         <Route path="settings" element={guard(<Settings />)} />
+        <Route path="guide" element={<Guide />} />
         <Route path="projects" element={<Projects />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

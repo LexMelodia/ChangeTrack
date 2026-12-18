@@ -1,4 +1,4 @@
-import { BarChart3, ChevronDown, ClipboardList, FileText, FolderKanban, LayoutDashboard, ListChecks, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings as Cog, Sun, TrendingUp, Upload } from 'lucide-react'
+import { BarChart3, BookOpen, ChevronDown, ClipboardList, FileText, FolderKanban, LayoutDashboard, ListChecks, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings as Cog, Sun, TrendingUp, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
@@ -64,7 +64,7 @@ function Palette() {
     const go = (label: string, to: string) => ({ label, run: () => nav(to) })
     return [
       go('Go to Overview', '/'), go('Go to Assessments', '/assessments'), go('Go to Progress', '/progress'), go('Go to Actions', '/actions'),
-      go('Go to Reports & exports', '/reports'), go('Go to Settings', '/settings'), go('Go to Projects', '/projects'),
+      go('Go to Reports & exports', '/reports'), go('Go to Settings', '/settings'), go('Go to Projects', '/projects'), go('Go to How it works', '/guide'),
       { label: 'New assessment', run: () => openDialog('newAssessment') }, { label: 'New action', run: () => nav('/actions?new=1') },
       { label: 'Import data', run: () => openDialog('import') }, { label: 'Download a template', run: () => openDialog('template') },
       { label: 'New project', run: () => openDialog('newProject') },
@@ -120,6 +120,7 @@ export function Shell(): ReactNode {
       <button onClick={() => { setMobile(false); openDialog('import') }} title="Import data" className={cx('flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-fg hover:bg-muted', collapsed && 'lg:justify-center lg:px-0')}>
         <Upload size={17} className="shrink-0" /><span className={cx(collapsed && 'lg:sr-only')}>Import data</span>
       </button>
+      {link('/guide', 'How it works', BookOpen)}
       <div className="mt-auto flex flex-col gap-1">
         {link('/settings', 'Settings', Cog)}
         <button onClick={() => setCollapsed((c) => !c)} className="hidden h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-sub hover:bg-muted lg:flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>

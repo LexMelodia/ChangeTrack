@@ -1,4 +1,5 @@
-import { ArrowRight, Plus } from 'lucide-react'
+import { ArrowRight, Plus, X } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { adoption, completed, compatibleMeasurements, fmt, fmtDelta, hasSuppressedTeams, isOverdue, openActions, participation, pct, projectResult, teamFindings } from '../domain/calc'
 import { SUGGESTIONS } from '../domain/defaults'
@@ -35,6 +36,8 @@ export function Overview() {
   ].sort((a, b) => b.when.localeCompare(a.when)).slice(0, 6)
   const suggestion = top ? SUGGESTIONS.find((s) => s.dimension === top.barrier.dimension)! : null
   const warn = d.project.warningThreshold
+  const [hint, setHint] = useState(() => localStorage.getItem('changetrack.guideHint') !== '1')
+  const dismissHint = () => { localStorage.setItem('changetrack.guideHint', '1'); setHint(false) }
 
   return (
     <div className="space-y-6">
@@ -44,6 +47,13 @@ export function Overview() {
       <p className="-mt-3 text-sm text-sub">
         {PROJECT_KINDS[d.project.kind]} · {d.teams.filter((t) => !t.archived).map((t) => t.name).join(', ')} · {latest && <>Current assessment: <strong className="text-fg">{latest.name}</strong> ({ISO(latest.date)}) · </>}<button type="button" onClick={() => openDialog('import')} className="font-medium text-accent hover:underline">Import data from Excel, CSV, JSON or XML</button>
       </p>
+
+      {hint && (
+        <div className="-mt-2 flex items-center gap-2 text-sm text-sub">
+          <span>New here? <Link to="/guide" className="font-medium text-accent hover:underline">See how ChangeTrack works →</Link></span>
+          <button type="button" onClick={dismissHint} aria-label="Dismiss this hint" className="grid h-7 w-7 place-items-center rounded hover:bg-muted"><X size={14} /></button>
+        </div>
+      )}
 
       {!latest ? (
         <Empty title="No completed assessment yet" action={<Button variant="primary" onClick={() => openDialog('newAssessment')}>Start your first assessment</Button>}>

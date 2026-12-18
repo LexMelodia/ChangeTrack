@@ -31,3 +31,7 @@ table { border-collapse: collapse; }
   .print-area { border: none !important; box-shadow: none !important; padding: 0 !important; }
   main { padding: 0 !important; max-width: none !important; }
 }
+@media print {
+  section { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
