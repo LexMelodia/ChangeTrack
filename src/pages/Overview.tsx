@@ -107,7 +107,7 @@ export function Overview() {
               const b = prBase?.scores[dim] ?? null
               return (
                 <Card key={dim} className="p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><h3 className="font-medium">{DIMENSION_INFO[dim].label}</h3><BandBadge score={s} project={d.project} /></div>
+                  <div><h3 className="font-medium">{DIMENSION_INFO[dim].label}</h3><div className="mt-1"><BandBadge score={s} project={d.project} /></div></div>
                   <p className="mt-2 text-2xl font-semibold">{fmt(s)}</p>
                   <p className="text-xs text-sub">{prBase ? <>Baseline {fmt(b)} · <DeltaText delta={s != null && b != null ? s - b : null} /></> : 'No comparable baseline'}</p>
                   <p className="mt-2 text-sm text-sub">{DIMENSION_INFO[dim].definition}</p>

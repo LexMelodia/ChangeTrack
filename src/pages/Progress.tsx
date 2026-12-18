@@ -176,8 +176,12 @@ export function Progress() {
   }
 
   function Timeline() {
+    const teamSuffix = (title: string, teamId: string | null) => {
+      const name = d.teams.find((t) => t.id === teamId)?.name
+      return name && !title.toLowerCase().includes(name.toLowerCase()) ? ` (${name})` : ''
+    }
     const ev = [...ms.map((m) => ({ date: m.date, label: `Assessment: ${m.name}`, kind: 'm' as const })),
-      ...d.actions.filter((a) => a.status !== 'cancelled').map((a) => ({ date: a.completedAt ?? a.dueDate, label: `${a.status === 'completed' ? 'Action completed' : 'Action due'}: ${a.title}${a.teamId ? ` (${d.teams.find((t) => t.id === a.teamId)?.name})` : ''}`, kind: 'a' as const }))].filter((e) => e.date).sort((a, b) => a.date.localeCompare(b.date))
+      ...d.actions.filter((a) => a.status !== 'cancelled').map((a) => ({ date: a.completedAt ?? a.dueDate, label: `${a.status === 'completed' ? 'Action completed' : 'Action due'}: ${a.title}${teamSuffix(a.title, a.teamId)}`, kind: 'a' as const }))].filter((e) => e.date).sort((a, b) => a.date.localeCompare(b.date))
     return (
       <section aria-label="Intervention timeline"><h2 className="mb-1 text-lg font-semibold">Interventions and assessments</h2>
         <Card className="p-4"><ol className="space-y-1.5 border-l border-line pl-4 text-sm">{ev.map((e, i) => <li key={i} className="relative"><span className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ${e.kind === 'm' ? 'bg-accent' : 'bg-sub'}`} /><span className="mr-2 text-xs text-sub">{ISO(e.date)}</span>{e.label}</li>)}</ol></Card></section>
