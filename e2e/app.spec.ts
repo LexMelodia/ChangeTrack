@@ -300,3 +300,56 @@ test('team filter on Progress closes on outside click and Escape', async ({ page
   await page.keyboard.press('Escape')
   await expect(box).toBeHidden()
 })
+
+test.describe('guide page', () => {
+  test('opens from the sidebar and cycle tiles scroll to their section', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'How it works' }).click()
+    await expect(page).toHaveURL(/\/guide$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'How ChangeTrack works' })).toBeVisible()
+    await page.getByRole('navigation', { name: 'The four steps' }).getByRole('link', { name: /Act/ }).click()
+    await expect(page).toHaveURL(/#act$/)
+    await expect(page.getByRole('heading', { name: /Plan what to do about it/ })).toBeInViewport()
+  })
+
+  test('sample-file CTA opens the import wizard', async ({ page }) => {
+    await page.goto('/guide')
+    await page.getByRole('button', { name: /Import a sample file/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Import data' })).toBeVisible()
+  })
+
+  test('direct entry on #adkar shows the ADKAR section', async ({ page }) => {
+    await page.goto('/guide#adkar')
+    await expect(page.getByRole('heading', { name: 'ADKAR in one minute' })).toBeInViewport()
+  })
+
+  test('the "New here?" hint on Overview stays closed after reload', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: /See how ChangeTrack works/ })).toBeVisible()
+    await page.getByRole('button', { name: 'Dismiss this hint' }).click()
+    await expect(page.getByRole('link', { name: /See how ChangeTrack works/ })).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: /Copilot rollout/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: /See how ChangeTrack works/ })).toHaveCount(0)
+  })
+
+  test('screenshots', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/guide')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.screenshot({ path: 'test-results/guide-1280-light.png', fullPage: true })
+    await page.emulateMedia({ media: 'print' })
+    await page.pdf({ path: 'test-results/guide-print.pdf', format: 'A4' })
+    await page.emulateMedia({ media: 'screen' })
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+    await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible()
+    await page.screenshot({ path: 'test-results/guide-1280-dark.png', fullPage: true })
+    await page.getByRole('button', { name: 'Switch to light theme' }).click()
+    await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible()
+    await page.setViewportSize({ width: 1024, height: 800 })
+    await page.screenshot({ path: 'test-results/guide-1024-light.png', fullPage: true })
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.screenshot({ path: 'test-results/guide-375-light.png', fullPage: true })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)).toBe(false)
+  })
+})
