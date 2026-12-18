@@ -20,7 +20,7 @@ function MiniMeasure() {
     <div className="mt-2 flex gap-1">{[1, 2, 3, 4, 5].map((n) => <span key={n} className={cx('grid h-6 w-6 place-items-center rounded border', n === 4 ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface text-sub')}>{n}</span>)}</div></Mini>
 }
 function MiniFind() {
-  const cells = [4, 4, 3.6, 3.8, 2.4, 3.5, 4.1, 3.9, 3.7]
+  const cells = [4.1, 2.4, 3.6, 3.8, 4.0, 3.5, 4.0, 3.9, 3.7]
   return <Mini>
     <div className="rounded border-l-4 border-l-accent bg-surface px-2 py-1.5"><p className="font-semibold text-accent">Key finding</p><p className="text-fg">Legal may be held back at Desire</p></div>
     <div className="mt-2 grid grid-cols-[auto_repeat(3,1fr)] items-center gap-1">
