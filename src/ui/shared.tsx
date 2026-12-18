@@ -9,13 +9,16 @@ export const band = (s: number | null, p: Project): Band | null => (s === null ?
 export function BandBadge({ score, project }: { score: number | null; project: Project }) {
   const b = band(score, project)
   if (!b) return <Badge>No score</Badge>
-  return b === 'low' ? <Badge tone="bad">▼ At or below {fmt(project.warningThreshold)}</Badge> : b === 'high' ? <Badge tone="good">✓ At target</Badge> : <Badge tone="warn">● Between</Badge>
+  return b === 'low' ? <Badge tone="bad">▼ At or below {fmt(project.warningThreshold)}</Badge> : b === 'high' ? <Badge tone="good">✓ At target</Badge> : <Badge tone="warn">● Below target</Badge>
 }
 
 export const DeltaText = ({ delta }: { delta: number | null }) =>
   delta === null ? <span className="text-sub">no comparison</span> : <span className={delta > 0.049999 ? 'text-good' : delta < -0.049999 ? 'text-bad' : 'text-sub'}>{fmtDelta(delta)}</span>
 
 export const findingTitle = (f: TeamFinding) => `${f.team.name}: possible barrier at ${DIMENSION_INFO[f.barrier.dimension].label}`
+
+/** "1 team", "2 teams". Pass `plural` for irregular forms. */
+export const plural = (n: number, word: string, many = word + 's') => `${n} ${n === 1 ? word : many}`
 
 export const dimLabel = (d: Dimension | null) => (d ? DIMENSION_INFO[d].label : '—')
 

@@ -4,6 +4,7 @@ import { newQuestionId, publishQuestionnaire } from '../db/ops'
 import { DIMENSIONS, DIMENSION_INFO, type Question } from '../domain/types'
 import { useData } from './app'
 import { Badge, Button, Card, Field, Input, useFeedback } from './kit'
+import { plural } from './shared'
 
 export function QuestionnaireEditor() {
   const d = useData()
@@ -52,7 +53,7 @@ export function QuestionnaireEditor() {
         <Button disabled={!dirty} onClick={() => { setQs(current.questions); setAnchors(current.anchors) }}>Discard changes</Button>
         {dirty && !sameStructure && <Badge tone="warn">Question set changed: not comparable with earlier versions</Badge>}</div>
       <div><h3 className="mb-1 font-semibold">Version history</h3>
-        <ul className="text-sm">{[...d.versions].reverse().map((v) => <li key={v.id} className="border-t border-line py-1.5">Version {v.version} · {v.questions.length} questions · used by {used(v.id)} assessment(s){v.compatibleWith.length ? ' · comparable with earlier version' : v.version > 1 ? ' · not comparable with earlier versions' : ''}</li>)}</ul></div>
+        <ul className="text-sm">{[...d.versions].reverse().map((v) => <li key={v.id} className="border-t border-line py-1.5">Version {v.version} · {v.questions.length} questions · used by {plural(used(v.id), 'assessment')}{v.compatibleWith.length ? ' · comparable with earlier version' : v.version > 1 ? ' · not comparable with earlier versions' : ''}</li>)}</ul></div>
     </div>
   )
 }

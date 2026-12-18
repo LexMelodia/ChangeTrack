@@ -6,7 +6,7 @@ import { DIMENSIONS, DIMENSION_INFO, PROJECT_KINDS } from '../domain/types'
 import { useApp, useData } from '../ui/app'
 import { Badge, Button, Card, Empty, PageHeader } from '../ui/kit'
 import { HowToRead } from '../ui/HowToRead'
-import { BandBadge, DeltaText, ISO, TextLink, actionLink, dimLabel, evidenceLink } from '../ui/shared'
+import { BandBadge, DeltaText, ISO, TextLink, actionLink, dimLabel, evidenceLink, plural } from '../ui/shared'
 
 export function Overview() {
   const d = useData()
@@ -89,7 +89,7 @@ export function Overview() {
           <Card className="p-4"><p className="text-sm text-sub">Assessment score</p><p className="mt-1 text-3xl font-semibold">{fmt(pr.overall)}<span className="text-base font-normal text-sub"> / 5</span></p>
             <p className="mt-1 text-xs text-sub">{prBase ? <>vs baseline <DeltaText delta={pr.overall != null && prBase.overall != null ? pr.overall - prBase.overall : null} /></> : base && !comparable ? 'Baseline uses a different questionnaire' : 'No baseline yet'}</p></Card>
           <Card className="p-4"><p className="text-sm text-sub">Participation</p><p className="mt-1 text-3xl font-semibold">{pct(part.rate)}</p>
-            <p className="mt-1 text-xs text-sub">{part.eligible ? `${part.responded} of ${part.eligible} eligible people` : 'Respondent counts not recorded'}{part.unknownTeams ? ` · ${part.unknownTeams} team(s) unknown` : ''}</p></Card>
+            <p className="mt-1 text-xs text-sub">{part.eligible ? `${part.responded} of ${part.eligible} eligible people` : 'Respondent counts not recorded'}{part.unknownTeams ? ` · ${plural(part.unknownTeams, 'team')} unknown` : ''}</p></Card>
           <Card className="p-4"><p className="text-sm text-sub">Actual adoption{metric ? `: ${metric.name}` : ''}</p><p className="mt-1 text-3xl font-semibold">{ad && metric?.kind === 'ratio' ? pct(ad.value) : 'N/A'}</p>
             <p className="mt-1 text-xs text-sub">{ad?.denominator ? `${ad.numerator} of ${ad.denominator} · observed, separate from the survey` : 'No observation recorded'}{adBase?.value != null && ad?.value != null ? ` · baseline ${pct(adBase.value)}` : ''}</p></Card>
           <Card className="p-4"><p className="text-sm text-sub">Open actions</p><p className="mt-1 text-3xl font-semibold">{open.length}</p>
@@ -107,11 +107,11 @@ export function Overview() {
               const b = prBase?.scores[dim] ?? null
               return (
                 <Card key={dim} className="p-4">
-                  <div className="flex items-center justify-between"><h3 className="font-medium">{DIMENSION_INFO[dim].label}</h3><BandBadge score={s} project={d.project} /></div>
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><h3 className="font-medium">{DIMENSION_INFO[dim].label}</h3><BandBadge score={s} project={d.project} /></div>
                   <p className="mt-2 text-2xl font-semibold">{fmt(s)}</p>
                   <p className="text-xs text-sub">{prBase ? <>Baseline {fmt(b)} · <DeltaText delta={s != null && b != null ? s - b : null} /></> : 'No comparable baseline'}</p>
                   <p className="mt-2 text-sm text-sub">{DIMENSION_INFO[dim].definition}</p>
-                  {pr.dims[dim].suppressedTeams > 0 && <p className="mt-1 text-xs text-sub">{pr.dims[dim].suppressedTeams} small group(s) excluded.</p>}
+                  {pr.dims[dim].suppressedTeams > 0 && <p className="mt-1 text-xs text-sub">{plural(pr.dims[dim].suppressedTeams, 'small group')} excluded.</p>}
                 </Card>
               )
             })}

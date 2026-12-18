@@ -7,7 +7,7 @@ import { adoption, completed, compatibleMeasurements, distribution, fmt, fmtDelt
 import { useData } from '../ui/app'
 import { Badge, Button, Card, Dialog, Empty, Field, Input, PageHeader, Select, SidePanel, TableWrap, td, th, useFeedback } from '../ui/kit'
 import { HowToRead } from '../ui/HowToRead'
-import { BandBadge, DeltaText, ISO, band, dimLabel } from '../ui/shared'
+import { BandBadge, DeltaText, ISO, band, dimLabel, plural } from '../ui/shared'
 
 const COLORS: Record<string, string> = { overall: '#5e6ad2', awareness: '#0e9f9f', desire: '#d9822b', knowledge: '#8a63d2', ability: '#2c8fd6', reinforcement: '#5a9a3c' }
 
@@ -63,7 +63,7 @@ export function Progress() {
     if (ch.length) lines.push(`The largest increase is in ${DIMENSION_INFO[ch[0].x].label} (${fmtDelta(ch[0].c)}); the smallest change is in ${DIMENSION_INFO[ch[ch.length - 1].x].label} (${fmtDelta(ch[ch.length - 1].c)}).`)
   } else if (base) lines.push('Changes cannot be shown because the two assessments use questionnaire versions that are not comparable.')
   const visibleFindings = findings.filter((f) => !teamFilter.length || teamFilter.includes(f.team.id))
-  lines.push(visibleFindings.length ? `${visibleFindings.length} team(s) have a dimension at or below ${fmt(d.project.warningThreshold)}: ${visibleFindings.map((f) => `${f.team.name} (${dimLabel(f.barrier.dimension)} ${fmt(f.barrier.score)})`).join(', ')}. Team results can differ from the overall average.` : `No team in view is at or below ${fmt(d.project.warningThreshold)}.`)
+  lines.push(visibleFindings.length ? `${plural(visibleFindings.length, 'team')} ${visibleFindings.length === 1 ? 'has' : 'have'} a dimension at or below ${fmt(d.project.warningThreshold)}: ${visibleFindings.map((f) => `${f.team.name} (${dimLabel(f.barrier.dimension)} ${fmt(f.barrier.score)})`).join(', ')}. Team results can differ from the overall average.` : `No team in view is at or below ${fmt(d.project.warningThreshold)}.`)
 
   const [cTeam, cDim] = (cell ?? '').split(':') as [string, Dimension]
   const panel = cell ? { teamId: cTeam, dim: cDim } : null
@@ -77,12 +77,12 @@ export function Progress() {
       <Card className="no-print p-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Assessment"><Select value={sel.id} onChange={(e) => set('m', e.target.value)}>{ms.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
-          <Field label="Compare with"><Select value={base?.id ?? 'none'} onChange={(e) => set('b', e.target.value)}><option value="none">No comparison</option>{ms.filter((m) => m.id !== sel.id).map((m) => <option key={m.id} value={m.id}>{m.name}{m.id === ms[0].id ? ' (baseline)' : ''}</option>)}</Select></Field>
+          <Field label="Compare with"><Select value={base?.id ?? 'none'} onChange={(e) => set('b', e.target.value)}><option value="none">No comparison</option>{ms.filter((m) => m.id !== sel.id).map((m) => <option key={m.id} value={m.id}>{m.name}{m.id === ms[0].id && !/baseline/i.test(m.name) ? ' (baseline)' : ''}</option>)}</Select></Field>
           <Field label="Dimension"><Select value={dimFilter ?? ''} onChange={(e) => set('dim', e.target.value)}><option value="">All dimensions</option>{DIMENSIONS.map((x) => <option key={x} value={x}>{DIMENSION_INFO[x].label}</option>)}</Select></Field>
           <div><span className="mb-1 block text-sm font-medium">Teams</span><details ref={teamsRef} className="relative"><summary className="flex h-9 cursor-pointer items-center rounded-md border border-line bg-surface px-2.5 text-sm">{teamFilter.length ? `${teamFilter.length} selected` : 'All teams'}</summary>
             <div className="absolute z-10 mt-1 w-56 rounded-md border border-line bg-surface p-2 shadow-lg">{d.teams.filter((t) => sel.teamIds.includes(t.id)).map((t) => <label key={t.id} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" checked={!teamFilter.length || teamFilter.includes(t.id)} onChange={(e) => { const all = d.teams.filter((x) => sel.teamIds.includes(x.id)).map((x) => x.id); const cur = teamFilter.length ? teamFilter : all; const next = e.target.checked ? [...cur, t.id] : cur.filter((x) => x !== t.id); set('team', next.length === all.length || !next.length ? null : next.join(',')) }} />{t.name}</label>)}</div></details></div>
         </div>
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-sub">Showing: {sel.name} · {teamFilter.length ? `${teamFilter.length} team(s)` : 'all teams'} · {dimFilter ? DIMENSION_INFO[dimFilter].label : 'all dimensions'}{filtered && <Button small variant="ghost" onClick={() => setParams({}, { replace: true })}>Reset filters</Button>}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-sub">Showing: {sel.name} · {teamFilter.length ? plural(teamFilter.length, 'team') : 'all teams'} · {dimFilter ? DIMENSION_INFO[dimFilter].label : 'all dimensions'}{filtered && <Button small variant="ghost" onClick={() => setParams({}, { replace: true })}>Reset filters</Button>}</p>
       </Card>
 
       {base && !comparable && <p role="alert" className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">“{sel.name}” and “{base.name}” use questionnaire versions that are not comparable, so deltas are turned off. Choose another comparison or publish a version that keeps the same questions.</p>}
@@ -92,15 +92,15 @@ export function Progress() {
       <Card className="p-4">
         <h2 className="mb-2 text-lg font-semibold">Trend</h2>
         <div className="h-72" role="img" aria-label="Line chart of overall and per-dimension scores across completed assessments">
-          <ResponsiveContainer width="100%" height="100%"><LineChart data={trend} margin={{ left: -10, right: 12, top: 8 }}>
+          <ResponsiveContainer width="100%" height="100%"><LineChart data={trend} margin={{ left: -10, right: 56, top: 8 }}>
             <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--sub)' }} /><YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fontSize: 12, fill: 'var(--sub)' }} />
-            <Tooltip formatter={(v) => (typeof v === 'number' ? v.toFixed(1) : 'N/A')} contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', fontSize: 13 }} /><Legend wrapperStyle={{ fontSize: 12 }} />
-            <ReferenceLine y={d.project.warningThreshold} stroke="var(--bad)" strokeDasharray="4 4" label={{ value: 'warning', fontSize: 11, fill: 'var(--bad)', position: 'insideBottomRight' }} />
-            <ReferenceLine y={d.project.targetThreshold} stroke="var(--good)" strokeDasharray="4 4" label={{ value: 'target', fontSize: 11, fill: 'var(--good)', position: 'insideTopRight' }} />
-            {!dimFilter && <Line type="monotone" dataKey="overall" name="Overall" stroke={COLORS.overall} strokeWidth={3} dot connectNulls={false} isAnimationActive={false} />}
-            {dims.map((x) => <Line key={x} type="monotone" dataKey={x} name={DIMENSION_INFO[x].label} stroke={COLORS[x]} strokeWidth={dimFilter ? 3 : 1.5} dot connectNulls={false} isAnimationActive={false} />)}
+            <Tooltip formatter={(v) => (typeof v === 'number' ? v.toFixed(1) : 'N/A')} contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', fontSize: 13 }} /><Legend wrapperStyle={{ fontSize: 12 }} itemSorter={(i) => (i.dataKey === 'overall' ? -1 : DIMENSIONS.indexOf(i.dataKey as Dimension))} />
+            <ReferenceLine y={d.project.warningThreshold} stroke="var(--bad)" strokeDasharray="4 4" label={{ value: 'warning', fontSize: 11, fill: 'var(--bad)', position: 'right' }} />
+            <ReferenceLine y={d.project.targetThreshold} stroke="var(--good)" strokeDasharray="4 4" label={{ value: 'target', fontSize: 11, fill: 'var(--good)', position: 'right' }} />
+            {dims.map((x) => <Line key={x} type="monotone" dataKey={x} name={DIMENSION_INFO[x].label} stroke={COLORS[x]} strokeWidth={dimFilter ? 3 : 1.5} strokeOpacity={dimFilter ? 1 : 0.65} dot={{ r: dimFilter ? 3 : 2 }} connectNulls={false} isAnimationActive={false} />)}
+            {!dimFilter && <Line type="monotone" dataKey="overall" name="Overall" stroke={COLORS.overall} strokeWidth={4} dot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />}
           </LineChart></ResponsiveContainer></div>
-        {hidden > 0 && <p className="mt-1 text-xs text-warn">{hidden} assessment(s) use a questionnaire version that is not comparable with “{sel.name}” and are not plotted.</p>}
+        {hidden > 0 && <p className="mt-1 text-xs text-warn">{plural(hidden, 'assessment')} {hidden === 1 ? 'uses a questionnaire version that is' : 'use a questionnaire version that is'} not comparable with “{sel.name}” and {hidden === 1 ? 'is' : 'are'} not plotted.</p>}
       </Card>
 
       <section aria-label="Team results by dimension">
@@ -170,7 +170,7 @@ export function Progress() {
         <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">{ratio.map((met) => (
           <Card key={met.id} className="p-4"><h3 className="font-semibold">{met.name}</h3>
             <TableWrap><table className="mt-2 w-full"><thead><tr><th className={th}>Team</th>{ms.map((m) => <th key={m.id} className={th}>{m.name}</th>)}</tr></thead>
-              <tbody>{[{ id: undefined as string | undefined, name: 'All teams' }, ...teams.map((t) => ({ id: t.id as string | undefined, name: t.name }))].map((t) => <tr key={t.id ?? 'all'}><td className={td}>{t.name}</td>{ms.map((m) => { const a = adoption(d, m, met.id, t.id); return <td key={m.id} className={td}>{a.value == null ? 'N/A' : `${pct(a.value)} (${a.numerator}/${a.denominator})`}</td> })}</tr>)}</tbody></table></TableWrap></Card>))}
+              <tbody>{[{ id: undefined as string | undefined, name: 'All teams' }, ...teams.map((t) => ({ id: t.id as string | undefined, name: t.name }))].map((t) => <tr key={t.id ?? 'all'}><td className={td}>{t.name}</td>{ms.map((m) => { const a = adoption(d, m, met.id, t.id); return <td key={m.id} className={`${td} whitespace-nowrap`}>{a.value == null ? 'N/A' : `${pct(a.value)} (${a.numerator}/${a.denominator})`}</td> })}</tr>)}</tbody></table></TableWrap></Card>))}
           {value.map((met) => <Card key={met.id} className="p-4"><h3 className="font-semibold">{met.name}</h3><ul className="mt-2 text-sm">{ms.map((m) => { const a = adoption(d, m, met.id); return <li key={m.id} className="flex justify-between border-t border-line py-1"><span>{m.name}</span><span>{a.value == null ? 'N/A' : `${a.value} ${met.unit}`}</span></li> })}</ul></Card>)}</div></section>
     )
   }
