@@ -91,7 +91,7 @@ function Palette() {
 }
 
 export function Shell(): ReactNode {
-  const { setTheme, openDialog, data } = useApp()
+  const { setTheme, openDialog, data, theme } = useApp()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('changetrack.sidebar') === '1')
   const [mobile, setMobile] = useState(false)
   const loc = useLocation()
@@ -101,7 +101,7 @@ export function Shell(): ReactNode {
     const h = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openDialog('palette') } }
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
   }, [openDialog])
-  const dark = document.documentElement.classList.contains('dark')
+  const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
 
   const link = (to: string, label: string, Icon: typeof Cog, end?: boolean) => (
     <NavLink key={to} to={to} end={end} title={label} className={({ isActive }) => cx('flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium', isActive ? 'bg-accent-soft text-accent' : 'text-fg hover:bg-muted', collapsed && 'lg:justify-center lg:px-0')}>

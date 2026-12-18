@@ -10,7 +10,7 @@ export interface GuideStep {
   alt: string
 }
 
-export const GUIDE_INTRO = 'ChangeTrack helps a change lead see how people feel about a change at work, such as a new tool, and decide what to do next. It is built for anyone who needs a clear picture without reading a spreadsheet.'
+export const GUIDE_INTRO = 'ChangeTrack helps a change lead see how people feel about a change at work, such as a new tool, and decide what to do next.'
 
 export const STEPS: GuideStep[] = [
   { id: 'measure', short: 'Measure', title: 'Measure how teams feel about the change', line: 'Collect answers or team scores.',
@@ -18,7 +18,7 @@ export const STEPS: GuideStep[] = [
     alt: 'Example of an assessment: a statement with a 1 to 5 scale.' },
   { id: 'find', short: 'Find', title: 'Find where a team may be stuck', line: 'See the key finding and the heatmap.',
     body: 'Overview names the team and the stage that may be holding it back. Progress shows a heatmap of teams by stage. Click any cell to see the evidence: how people answered and what they wrote.',
-    alt: 'Example of a key finding and a three by three heatmap with one weak cell.' },
+    alt: 'Example of a key finding and a heatmap of three teams (Legal, Tax, Finance) by three stages (Awareness, Desire, Knowledge). Legal scores lowest at Desire.' },
   { id: 'act', short: 'Act', title: 'Plan what to do about it', line: 'Turn a finding into an action.',
     body: 'Each stage has a suggested action. Pick one, then give it an owner, a due date and a priority, so someone is responsible for it.',
     alt: 'Example of an action with an owner, a due date and a priority.' },

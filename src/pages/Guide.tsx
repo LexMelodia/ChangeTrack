@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, ClipboardList, ListChecks, Printer, RefreshCw, Search } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { defaultQuestions } from '../domain/defaults'
 import { DIMENSIONS, DIMENSION_INFO } from '../domain/types'
@@ -13,7 +13,7 @@ const STEP_ICON: Record<StepId, typeof Search> = { measure: ClipboardList, find:
 
 /* Miniatures: decorative, built from the app's colour tokens so they follow the theme. */
 function Mini({ children }: { children: ReactNode }) {
-  return <div aria-hidden="true" className="w-full max-w-xs select-none rounded-lg border border-line bg-bg p-3 text-xs">{children}</div>
+  return <div aria-hidden="true" className="mini w-full max-w-xs select-none rounded-lg border border-line bg-bg p-3 text-xs">{children}</div>
 }
 function MiniMeasure() {
   return <Mini><p className="text-fg">I understand why this change is being made.</p>
@@ -23,11 +23,15 @@ function MiniFind() {
   const cells = [4, 4, 3.6, 3.8, 2.4, 3.5, 4.1, 3.9, 3.7]
   return <Mini>
     <div className="rounded border-l-4 border-l-accent bg-surface px-2 py-1.5"><p className="font-semibold text-accent">Key finding</p><p className="text-fg">Legal may be held back at Desire</p></div>
-    <div className="mt-2 grid grid-cols-3 gap-1">{cells.map((c, i) => <span key={i} className={cx('grid h-6 place-items-center rounded font-medium', c <= 3 ? 'bg-bad-soft text-bad' : c >= 4 ? 'bg-good-soft text-good' : 'bg-warn-soft text-warn')}>{c.toFixed(1)}</span>)}</div></Mini>
+    <div className="mt-2 grid grid-cols-[auto_repeat(3,1fr)] items-center gap-1">
+      <span />{['Awareness', 'Desire', 'Knowledge'].map((h) => <span key={h} title={h} className="truncate text-center text-[10px] text-sub">{h.slice(0, 3)}</span>)}
+      {['Legal', 'Tax', 'Finance'].map((r, ri) => <Fragment key={r}><span className="pr-1 text-[10px] text-sub">{r}</span>
+        {cells.slice(ri * 3, ri * 3 + 3).map((c, i) => <span key={i} className={cx('grid h-6 place-items-center rounded font-medium', c <= 3 ? 'bg-bad-soft text-bad' : c >= 4 ? 'bg-good-soft text-good' : 'bg-warn-soft text-warn')}>{c.toFixed(1)}</span>)}</Fragment>)}
+    </div></Mini>
 }
 function MiniAct() {
   return <Mini><div className="flex items-start justify-between gap-2 rounded border border-line bg-surface px-2 py-1.5">
-    <div><p className="font-medium text-fg">Discuss concerns with the team</p><p className="text-sub">Owner: A. Nowak · due 30 Jun</p></div>
+    <div><p className="font-medium text-fg">Discuss concerns with the team</p><p className="text-sub">Owner: Legal team lead · due 30 Jun</p></div>
     <span className="rounded bg-warn-soft px-1.5 py-0.5 font-medium text-warn">High</span></div></Mini>
 }
 function MiniRepeat() {
@@ -97,7 +101,7 @@ export function Guide() {
         </details>
 
         <nav aria-label="The four steps" className="break-inside-avoid">
-          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {STEPS.map((s, i) => {
               const Icon = STEP_ICON[s.id]
               return (
@@ -106,7 +110,7 @@ export function Guide() {
                     <span className="flex items-center gap-2 font-medium"><span className="grid h-7 w-7 place-items-center rounded-md bg-accent-soft text-accent"><Icon size={15} /></span>{i + 1}. {s.short}</span>
                     <span className="mt-1 text-sm text-sub">{s.line}</span>
                   </Link>
-                  {i < STEPS.length - 1 && <span aria-hidden="true" className="absolute -right-3 top-1/2 hidden -translate-y-1/2 text-sub lg:block"><ArrowRight size={14} /></span>}
+                  {i < STEPS.length - 1 && <span aria-hidden="true" className="absolute -right-3 top-1/2 hidden -translate-y-1/2 text-sub xl:block"><ArrowRight size={14} /></span>}
                 </li>
               )
             })}
@@ -117,7 +121,7 @@ export function Guide() {
         {STEPS.map((s, i) => {
           const M = MINI[s.id]
           return (
-            <section key={s.id} id={s.id} tabIndex={-1} aria-labelledby={`${s.id}-h`} className={cx(sec, 'grid gap-4 md:grid-cols-[1fr_auto] md:items-center')}>
+            <section key={s.id} id={s.id} tabIndex={-1} aria-labelledby={`${s.id}-h`} className={cx(sec, 'grid gap-4 xl:grid-cols-[1fr_auto] xl:items-center')}>
               <div>
                 <h2 id={`${s.id}-h`} className="text-xl font-semibold"><span className="mr-2 text-accent">{i + 1}.</span>{s.title}</h2>
                 <p className="mt-2 max-w-xl text-[15px]">{s.body}</p>
@@ -131,9 +135,9 @@ export function Guide() {
         <section id="adkar" tabIndex={-1} aria-labelledby="adkar-h" className={sec}>
           <h2 id="adkar-h" className="text-xl font-semibold">ADKAR in one minute</h2>
           <p className="mt-1 max-w-2xl text-sm text-sub">{ADKAR_INTRO}</p>
-          <ol className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <ol className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
             {DIMENSIONS.map((dim, i) => (
-              <li key={dim}><Card className="h-full p-3">
+              <li key={dim}><Card className="h-full p-4">
                 <h3 className="font-medium"><span className="mr-1.5 text-accent">{DIMENSION_INFO[dim].letter}</span>{DIMENSION_INFO[dim].label}</h3>
                 <p className="mt-1 text-sm">{DIMENSION_INFO[dim].definition}</p>
                 <p className="mt-2 text-xs text-sub">Example question: “{qs.find((q) => q.id === ADKAR_QUESTION_IDS[i])!.text}”</p>
