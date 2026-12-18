@@ -15,10 +15,10 @@ export function Projects() {
   const counts = useLiveQuery(async () => Object.fromEntries(await Promise.all((await db.projects.toArray()).map(async (p) => [p.id, { teams: await db.teams.where('projectId').equals(p.id).count(), ms: await db.measurements.where('projectId').equals(p.id).count() }]))), []) ?? {}
   return (
     <div>
-      <PageHeader title="Projects" subtitle="Switch, create, archive or restore projects. Each project has its own teams, questionnaire, measurements and actions."
+      <PageHeader title="Projects" subtitle="Switch, create, archive or restore projects. Each project has its own teams, questionnaire, assessments and actions."
         actions={<Button variant="primary" onClick={() => openDialog('newProject')}><Plus size={16} /> New project</Button>} />
       {projects.length === 0 ? <Empty title="No projects" action={<Button variant="primary" onClick={() => openDialog('newProject')}>New project</Button>}>Create a project to begin.</Empty> : (
-        <TableWrap><table className="w-full"><thead><tr><th className={th}>Project</th><th className={th}>Type</th><th className={th}>Teams</th><th className={th}>Measurements</th><th className={th}>Status</th><th className={th} /></tr></thead>
+        <TableWrap><table className="w-full"><thead><tr><th className={th}>Project</th><th className={th}>Type</th><th className={th}>Teams</th><th className={th}>Assessments</th><th className={th}>Status</th><th className={th} /></tr></thead>
           <tbody>{projects.map((p) => (
             <tr key={p.id}><td className={`${td} font-medium`}>{p.name} {p.isDemo && <Badge>Demo</Badge>} {data?.project.id === p.id && <Badge tone="accent">Current</Badge>}</td><td className={td}>{PROJECT_KINDS[p.kind]}</td><td className={td}>{counts[p.id]?.teams ?? '…'}</td><td className={td}>{counts[p.id]?.ms ?? '…'}</td>
               <td className={td}>{p.status === 'active' ? <Badge tone="good">Active</Badge> : <Badge>Archived</Badge>}</td>

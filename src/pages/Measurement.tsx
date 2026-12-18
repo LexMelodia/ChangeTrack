@@ -22,7 +22,7 @@ export function MeasurementPage() {
   const mode = (params.get('mode') as Mode) || 'responses'
   const v = versionOf(d, m)!
   const completedM = m.status === 'completed'
-  const guardEdit = async () => !completedM || (await confirm({ title: 'Edit a completed measurement?', confirmLabel: 'Edit anyway', body: <p>“{m.name}” is marked as completed and may already be used in findings and reports. Changes will update those results.</p> }))
+  const guardEdit = async () => !completedM || (await confirm({ title: 'Edit a completed assessment?', confirmLabel: 'Edit anyway', body: <p>“{m.name}” is marked as completed and may already be used in findings and reports. Changes will update those results.</p> }))
 
   return (
     <div className="space-y-4">
@@ -30,7 +30,7 @@ export function MeasurementPage() {
       <PageHeader title={m.name} subtitle={<>{ISO(m.date)} · questionnaire version {v.version} · {m.teamIds.length} teams · {completedM ? <Badge tone="good">Completed</Badge> : <Badge tone="warn">Draft</Badge>}</>}
         actions={<><Button onClick={async () => { if (await guardEdit()) setEdit(true) }}>Edit details</Button>
           {completedM ? <Button onClick={async () => { await updateMeasurement(m.id, { status: 'draft' }); toast('Reopened as draft.') }}>Reopen</Button>
-            : <Button variant="primary" onClick={async () => { await updateMeasurement(m.id, { status: 'completed' }); toast('Marked as completed. Findings now use this measurement.'); nav('/') }}>Mark as completed</Button>}</>} />
+            : <Button variant="primary" onClick={async () => { await updateMeasurement(m.id, { status: 'completed' }); toast('Marked as completed. Findings now use this assessment.'); nav('/') }}>Mark as completed</Button>}</>} />
       <Tabs<Mode> value={mode} onChange={(t) => setParams({ mode: t })} tabs={[{ id: 'responses', label: 'Questionnaire responses' }, { id: 'scores', label: 'Team scores' }, { id: 'adoption', label: 'Adoption metrics' }, { id: 'results', label: 'Results so far' }]} />
       {mode === 'responses' && <Responses guard={guardEdit} />}
       {mode === 'scores' && <Scores guard={guardEdit} />}
@@ -44,7 +44,7 @@ export function MeasurementPage() {
     const [name, setName] = useState(m!.name)
     const [date, setDate] = useState(m!.date)
     const [teamIds, setTeamIds] = useState(m!.teamIds)
-    return <Dialog open={open} onClose={onClose} title="Measurement details" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!name.trim() || !teamIds.length} onClick={async () => { await updateMeasurement(m!.id, { name: name.trim(), date, teamIds }); toast('Details saved.'); onClose() }}>Save</Button></>}>
+    return <Dialog open={open} onClose={onClose} title="Assessment details" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!name.trim() || !teamIds.length} onClick={async () => { await updateMeasurement(m!.id, { name: name.trim(), date, teamIds }); toast('Details saved.'); onClose() }}>Save</Button></>}>
       <div className="space-y-3"><Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field><Field label="Date"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <fieldset><legend className="mb-1 text-sm font-medium">Teams</legend>{d.teams.filter((t) => !t.archived || teamIds.includes(t.id)).map((t) => <label key={t.id} className="mr-4 inline-flex items-center gap-1.5 text-sm"><input type="checkbox" checked={teamIds.includes(t.id)} onChange={(e) => setTeamIds(e.target.checked ? [...teamIds, t.id] : teamIds.filter((x) => x !== t.id))} />{t.name}</label>)}</fieldset>
         <p className="text-xs text-sub">The questionnaire version ({v.version}) cannot change once responses exist.</p></div></Dialog>
@@ -77,7 +77,7 @@ export function MeasurementPage() {
             <Field label="Team"><Select value={team} onChange={(e) => setTeam(e.target.value)}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
             <Field label="Respondent alias"><Input value={alias} placeholder={nextAlias} onChange={(e) => setAlias(e.target.value)} /></Field>
           </div>
-          {hasAgg && <p role="alert" className="mb-3 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">This team already has aggregate scores for this measurement. Remove them under “Team scores” before adding individual responses.</p>}
+          {hasAgg && <p role="alert" className="mb-3 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">This team already has aggregate scores for this assessment. Remove them under “Team scores” before adding individual responses.</p>}
           <ol className="space-y-4">{v.questions.map((q, i) => (
             <li key={q.id}><fieldset><legend className="mb-1.5 text-sm"><span className="text-sub">{DIMENSION_INFO[q.dimension].label} · </span>{i + 1}. {q.text}</legend>
               <div className="flex flex-wrap gap-1.5">{[1, 2, 3, 4, 5].map((n) => (
@@ -133,7 +133,7 @@ export function MeasurementPage() {
       try { await saveAggregate({ projectId: d.project.id, measurementId: m!.id, teamId, scores, respondents: count, replaceIndividual: replace }); toast(`Saved scores for ${name}.`) } catch (e) { setErr((e as Error).message) }
     }
     if (indiv > 0) return <tr><td className={td}>{name}</td><td className={td} colSpan={6}><span className="text-sm text-sub">{indiv} individual responses exist for this team. </span>
-      <Button small onClick={async () => { if (await confirm({ title: `Replace individual responses for ${name}?`, danger: true, confirmLabel: 'Replace with aggregate', body: <p>This deletes {indiv} individual responses for this measurement so team-level scores do not overlap. Consider downloading a backup first.</p> })) { setVals(Object.fromEntries(DIMENSIONS.map((x) => [x, ''])) as Record<Dimension, string>); await deleteIndividuals(teamId) } }}>Switch to aggregate scores…</Button></td></tr>
+      <Button small onClick={async () => { if (await confirm({ title: `Replace individual responses for ${name}?`, danger: true, confirmLabel: 'Replace with aggregate', body: <p>This deletes {indiv} individual responses for this assessment so team-level scores do not overlap. Consider downloading a backup first.</p> })) { setVals(Object.fromEntries(DIMENSIONS.map((x) => [x, ''])) as Record<Dimension, string>); await deleteIndividuals(teamId) } }}>Switch to aggregate scores…</Button></td></tr>
     return (
       <tr><td className={td}>{name}{err && <p role="alert" className="text-xs text-bad">{err}</p>}</td>
         {DIMENSIONS.map((x) => <td key={x} className={td}><Input aria-label={`${name} ${DIMENSION_INFO[x].label}`} className="w-20" inputMode="decimal" value={vals[x]} onChange={(e) => setVals({ ...vals, [x]: e.target.value })} /></td>)}

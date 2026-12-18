@@ -50,7 +50,7 @@ function ProjectTab() {
       <Card className="p-4"><h2 className="mb-2 text-lg font-semibold">Teams</h2><p className="mb-2 text-sm text-sub">The eligible population is used for participation. Archiving a team keeps its history.</p>
         <TableWrap><table className="w-full"><thead><tr><th className={th}>Team</th><th className={th}>Eligible people</th><th className={th} /></tr></thead>
           <tbody>{d.teams.map((t) => <TeamRow key={t.id} id={t.id} />)}</tbody></table></TableWrap>
-        <div className="mt-3 flex max-w-md gap-2"><Input aria-label="New team name" placeholder="New team name" value={newTeam} onChange={(e) => setNewTeam(e.target.value)} /><Button disabled={!newTeam.trim()} onClick={async () => { await saveTeam(d.project.id, { name: newTeam }); setNewTeam(''); toast('Team added. Add it to a measurement under Assessments to collect data.') }}><Plus size={14} /> Add team</Button></div></Card>
+        <div className="mt-3 flex max-w-md gap-2"><Input aria-label="New team name" placeholder="New team name" value={newTeam} onChange={(e) => setNewTeam(e.target.value)} /><Button disabled={!newTeam.trim()} onClick={async () => { await saveTeam(d.project.id, { name: newTeam }); setNewTeam(''); toast('Team added. Add it to an assessment under Assessments to collect data.') }}><Plus size={14} /> Add team</Button></div></Card>
     </div>
   )
 }

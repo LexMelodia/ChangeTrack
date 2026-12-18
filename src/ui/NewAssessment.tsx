@@ -22,7 +22,7 @@ export function NewAssessmentDialog() {
   if (!data) return null
   const drafts = data.measurements.filter((m) => m.status === 'draft')
   const activeTeams = data.teams.filter((t) => !t.archived)
-  const defaultName = `Measurement ${data.measurements.length + 1}`
+  const defaultName = `Assessment ${data.measurements.length + 1}`
   const reset = () => { setTask(null); setChoice('new'); setName(''); setTeamIds(null); setVersionId('') }
   const close = () => { reset(); closeDialog() }
 
@@ -38,7 +38,7 @@ export function NewAssessmentDialog() {
     if (choice === 'new') {
       const m = await createMeasurement({ projectId: data.project.id, name: name.trim() || defaultName, date, teamIds: teamIds ?? activeTeams.map((t) => t.id), versionId: versionId || data.versions[data.versions.length - 1].id })
       id = m.id
-      toast(`Created draft measurement "${m.name}".`)
+      toast(`Created draft assessment "${m.name}".`)
     }
     close()
     nav(`/assessments/${id}?mode=${task === 'scores' ? 'scores' : 'responses'}`)
@@ -58,9 +58,9 @@ export function NewAssessmentDialog() {
       ) : needsMeasurement ? (
         <div className="space-y-4">
           {drafts.length > 0 && (
-            <Field label="Measurement">
+            <Field label="Assessment">
               <Select value={choice} onChange={(e) => setChoice(e.target.value)}>
-                <option value="new">Create a new measurement</option>
+                <option value="new">Create a new assessment</option>
                 {drafts.map((m) => <option key={m.id} value={m.id}>Continue draft: {m.name}</option>)}
               </Select>
             </Field>
@@ -91,6 +91,7 @@ export function NewAssessmentDialog() {
           )}
         </div>
       ) : null}
+      {!task && <p className="mt-3 text-sm text-sub">Enter responses here or import them from a file (Excel, CSV, JSON, XML). ChangeTrack does not send survey links.</p>}
     </Dialog>
   )
 }

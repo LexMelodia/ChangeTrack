@@ -1,11 +1,12 @@
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { db } from '../db/db'
-import { newId, nowIso, DIMENSIONS, DIMENSION_INFO, type Dimension } from '../domain/types'
+import { ACTION_STATUS, newId, nowIso, DIMENSIONS, DIMENSION_INFO, type Dimension } from '../domain/types'
 import { adoption, completed, compatibleMeasurements, distribution, fmt, fmtDelta, pct, projectResult, teamFindings, teamResult, versionOf } from '../domain/calc'
 import { useData } from '../ui/app'
 import { Badge, Button, Card, Dialog, Empty, Field, Input, PageHeader, Select, SidePanel, TableWrap, td, th, useFeedback } from '../ui/kit'
+import { HowToRead } from '../ui/HowToRead'
 import { BandBadge, DeltaText, ISO, band, dimLabel } from '../ui/shared'
 
 const COLORS: Record<string, string> = { overall: '#5e6ad2', awareness: '#0e9f9f', desire: '#d9822b', knowledge: '#8a63d2', ability: '#2c8fd6', reinforcement: '#5a9a3c' }
@@ -18,6 +19,16 @@ export function Progress() {
   const [params, setParams] = useSearchParams()
   const [saving, setSaving] = useState(false)
   const [viewName, setViewName] = useState('')
+  const teamsRef = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      const el = teamsRef.current
+      if (!el?.open) return
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !el.contains(e.target as Node)) el.open = false
+    }
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', close)
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close) }
+  }, [])
   const ms = completed(d)
   const sel = ms.find((m) => m.id === params.get('m')) ?? ms[ms.length - 1]
   const bParam = params.get('b')
@@ -27,7 +38,7 @@ export function Progress() {
   const cell = params.get('cell')
   const set = (k: string, v: string | null) => { const n = new URLSearchParams(params); if (v) n.set(k, v); else n.delete(k); setParams(n, { replace: true }) }
 
-  if (!sel) return <><PageHeader title="Progress" /><Empty title="No completed measurements yet">Complete a measurement to see trends, team results and evidence.</Empty></>
+  if (!sel) return <><PageHeader title="Progress" actions={<HowToRead />} /><Empty title="No completed assessments yet">Complete an assessment to see trends, team results and evidence.</Empty></>
   const teams = d.teams.filter((t) => sel.teamIds.includes(t.id) && (!teamFilter.length || teamFilter.includes(t.id)))
   const dims = dimFilter ? [dimFilter] : [...DIMENSIONS]
   const comparable = !!base && compatibleMeasurements(d, sel, base)
@@ -46,14 +57,13 @@ export function Progress() {
 
   // Deterministic interpretation (no causal claims).
   const lines: string[] = []
-  if (pr.overall != null) lines.push(prBase && prBase.overall != null ? `The overall descriptive score is ${fmt(pr.overall)} in ${sel.name}, a change of ${fmtDelta(pr.overall - prBase.overall)} points from ${base!.name}.` : `The overall descriptive score is ${fmt(pr.overall)} in ${sel.name}.`)
+  if (pr.overall != null) lines.push(prBase && prBase.overall != null ? `The overall score is ${fmt(pr.overall)} in ${sel.name}, a change of ${fmtDelta(pr.overall - prBase.overall)} points from ${base!.name}.` : `The overall score is ${fmt(pr.overall)} in ${sel.name}.`)
   if (prBase) {
     const ch = DIMENSIONS.filter((x) => pr.scores[x] != null && prBase.scores[x] != null).map((x) => ({ x, c: pr.scores[x]! - prBase.scores[x]! })).sort((a, b) => b.c - a.c)
     if (ch.length) lines.push(`The largest increase is in ${DIMENSION_INFO[ch[0].x].label} (${fmtDelta(ch[0].c)}); the smallest change is in ${DIMENSION_INFO[ch[ch.length - 1].x].label} (${fmtDelta(ch[ch.length - 1].c)}).`)
-  } else if (base) lines.push('Changes cannot be shown because the two measurements use questionnaire versions that are not comparable.')
+  } else if (base) lines.push('Changes cannot be shown because the two assessments use questionnaire versions that are not comparable.')
   const visibleFindings = findings.filter((f) => !teamFilter.length || teamFilter.includes(f.team.id))
-  lines.push(visibleFindings.length ? `${visibleFindings.length} team(s) have a dimension at or below ${fmt(d.project.warningThreshold)}: ${visibleFindings.map((f) => `${f.team.name} (${dimLabel(f.barrier.dimension)} ${fmt(f.barrier.score)})`).join(', ')}. Team results can differ from the overall average.` : `No team in view is at or below ${fmt(d.project.warningThreshold)}. This is not proof of readiness.`)
-  lines.push('Scores describe what respondents reported at each point in time. They do not show why scores changed, and timing alone does not show that an action caused a change.')
+  lines.push(visibleFindings.length ? `${visibleFindings.length} team(s) have a dimension at or below ${fmt(d.project.warningThreshold)}: ${visibleFindings.map((f) => `${f.team.name} (${dimLabel(f.barrier.dimension)} ${fmt(f.barrier.score)})`).join(', ')}. Team results can differ from the overall average.` : `No team in view is at or below ${fmt(d.project.warningThreshold)}.`)
 
   const [cTeam, cDim] = (cell ?? '').split(':') as [string, Dimension]
   const panel = cell ? { teamId: cTeam, dim: cDim } : null
@@ -63,13 +73,13 @@ export function Progress() {
   return (
     <div className="space-y-6">
       <PageHeader title="Progress" subtitle="See how scores moved, where teams differ, and what evidence sits behind each result."
-        actions={<Button onClick={() => setSaving(true)}>Save this view</Button>} />
+        actions={<><HowToRead /><Button onClick={() => setSaving(true)}>Save this view</Button></>} />
       <Card className="no-print p-3">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Measurement"><Select value={sel.id} onChange={(e) => set('m', e.target.value)}>{ms.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
+          <Field label="Assessment"><Select value={sel.id} onChange={(e) => set('m', e.target.value)}>{ms.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
           <Field label="Compare with"><Select value={base?.id ?? 'none'} onChange={(e) => set('b', e.target.value)}><option value="none">No comparison</option>{ms.filter((m) => m.id !== sel.id).map((m) => <option key={m.id} value={m.id}>{m.name}{m.id === ms[0].id ? ' (baseline)' : ''}</option>)}</Select></Field>
           <Field label="Dimension"><Select value={dimFilter ?? ''} onChange={(e) => set('dim', e.target.value)}><option value="">All dimensions</option>{DIMENSIONS.map((x) => <option key={x} value={x}>{DIMENSION_INFO[x].label}</option>)}</Select></Field>
-          <div><span className="mb-1 block text-sm font-medium">Teams</span><details className="relative"><summary className="flex h-9 cursor-pointer items-center rounded-md border border-line bg-surface px-2.5 text-sm">{teamFilter.length ? `${teamFilter.length} selected` : 'All teams'}</summary>
+          <div><span className="mb-1 block text-sm font-medium">Teams</span><details ref={teamsRef} className="relative"><summary className="flex h-9 cursor-pointer items-center rounded-md border border-line bg-surface px-2.5 text-sm">{teamFilter.length ? `${teamFilter.length} selected` : 'All teams'}</summary>
             <div className="absolute z-10 mt-1 w-56 rounded-md border border-line bg-surface p-2 shadow-lg">{d.teams.filter((t) => sel.teamIds.includes(t.id)).map((t) => <label key={t.id} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" checked={!teamFilter.length || teamFilter.includes(t.id)} onChange={(e) => { const all = d.teams.filter((x) => sel.teamIds.includes(x.id)).map((x) => x.id); const cur = teamFilter.length ? teamFilter : all; const next = e.target.checked ? [...cur, t.id] : cur.filter((x) => x !== t.id); set('team', next.length === all.length || !next.length ? null : next.join(',')) }} />{t.name}</label>)}</div></details></div>
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-sub">Showing: {sel.name} · {teamFilter.length ? `${teamFilter.length} team(s)` : 'all teams'} · {dimFilter ? DIMENSION_INFO[dimFilter].label : 'all dimensions'}{filtered && <Button small variant="ghost" onClick={() => setParams({}, { replace: true })}>Reset filters</Button>}</p>
@@ -81,7 +91,7 @@ export function Progress() {
 
       <Card className="p-4">
         <h2 className="mb-2 text-lg font-semibold">Trend</h2>
-        <div className="h-72" role="img" aria-label="Line chart of overall and per-dimension scores across completed measurements">
+        <div className="h-72" role="img" aria-label="Line chart of overall and per-dimension scores across completed assessments">
           <ResponsiveContainer width="100%" height="100%"><LineChart data={trend} margin={{ left: -10, right: 12, top: 8 }}>
             <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--sub)' }} /><YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fontSize: 12, fill: 'var(--sub)' }} />
             <Tooltip formatter={(v) => (typeof v === 'number' ? v.toFixed(1) : 'N/A')} contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', fontSize: 13 }} /><Legend wrapperStyle={{ fontSize: 12 }} />
@@ -90,13 +100,13 @@ export function Progress() {
             {!dimFilter && <Line type="monotone" dataKey="overall" name="Overall" stroke={COLORS.overall} strokeWidth={3} dot connectNulls={false} isAnimationActive={false} />}
             {dims.map((x) => <Line key={x} type="monotone" dataKey={x} name={DIMENSION_INFO[x].label} stroke={COLORS[x]} strokeWidth={dimFilter ? 3 : 1.5} dot connectNulls={false} isAnimationActive={false} />)}
           </LineChart></ResponsiveContainer></div>
-        {hidden > 0 && <p className="mt-1 text-xs text-warn">{hidden} measurement(s) use a questionnaire version that is not comparable with “{sel.name}” and are not plotted.</p>}
+        {hidden > 0 && <p className="mt-1 text-xs text-warn">{hidden} assessment(s) use a questionnaire version that is not comparable with “{sel.name}” and are not plotted.</p>}
       </Card>
 
       <section aria-label="Team results by dimension">
         <h2 className="mb-1 text-lg font-semibold">Team results</h2>
-        <p className="mb-2 text-sm text-sub">Select a cell to see the evidence behind it. Symbols: ▼ at or below {fmt(d.project.warningThreshold)}, ✓ at or above {fmt(d.project.targetThreshold)}.</p>
-        <TableWrap><table className="w-full"><thead><tr><th className={th}>Team</th>{dims.map((x) => <th key={x} className={th}>{DIMENSION_INFO[x].label}</th>)}<th className={th}>n</th></tr></thead>
+        <p className="mb-2 text-sm text-sub">Scale 1–5. Select a cell to see the evidence behind it. Symbols: ▼ at or below {fmt(d.project.warningThreshold)}, ✓ at or above {fmt(d.project.targetThreshold)}.</p>
+        <TableWrap><table className="w-full"><thead><tr><th className={th}>Team</th>{dims.map((x) => <th key={x} className={th}>{DIMENSION_INFO[x].label}</th>)}<th className={th}>Respondents</th></tr></thead>
           <tbody>{teams.map((t) => { const r = teamResult(d, sel, t.id); const rb = base && comparable ? teamResult(d, base, t.id) : null
             return <tr key={t.id}><th scope="row" className={`${td} text-left font-medium`}>{t.name}</th>{dims.map((x) => {
               const c = r.dims[x]; const b = band(c.score, d.project)
@@ -115,8 +125,7 @@ export function Progress() {
       <details className="rounded-lg border border-line bg-surface p-4"><summary className="cursor-pointer font-semibold">Detailed comparison table</summary>
         <div className="mt-3"><TableWrap><table className="w-full"><thead><tr><th className={th}>Team</th><th className={th}>Dimension</th><th className={th}>{base?.name ?? 'Comparison'}</th><th className={th}>{sel.name}</th><th className={th}>Change (points)</th></tr></thead>
           <tbody>{teams.flatMap((t) => dims.map((x) => { const a = base && comparable ? teamResult(d, base, t.id).dims[x].score : null; const b = teamResult(d, sel, t.id).dims[x].score
-            return <tr key={t.id + x}><td className={td}>{t.name}</td><td className={td}>{DIMENSION_INFO[x].label}</td><td className={td}>{fmt(a)}</td><td className={td}>{fmt(b)}</td><td className={td}>{a != null && b != null ? fmtDelta(b - a) : 'N/A'}</td></tr> }))}</tbody></table></TableWrap>
-          <p className="mt-2 text-xs text-sub">Changes are calculated from unrounded scores and shown to one decimal, so a displayed change can differ by 0.1 from the difference of the two displayed scores.</p></div></details>
+            return <tr key={t.id + x}><td className={td}>{t.name}</td><td className={td}>{DIMENSION_INFO[x].label}</td><td className={td}>{fmt(a)}</td><td className={td}>{fmt(b)}</td><td className={td}>{a != null && b != null ? fmtDelta(b - a) : 'N/A'}</td></tr> }))}</tbody></table></TableWrap></div></details>
 
       <SidePanel open={!!panel} onClose={() => set('cell', null)} title={panel ? `${d.teams.find((t) => t.id === panel.teamId)?.name} · ${DIMENSION_INFO[panel.dim]?.label}` : ''}>
         {panel && <Evidence teamId={panel.teamId} dim={panel.dim} />}
@@ -139,14 +148,14 @@ export function Progress() {
       <div className="space-y-4 text-sm">
         {c.suppressed ? <p className="rounded-md bg-muted px-3 py-2">This result is hidden because fewer than {d.project.minGroupSize} valid respondents ({c.n}) answered. Hiding reduces, but does not remove, the risk of identifying individuals.</p> : (
           <>
-            <div><p className="text-3xl font-semibold">{fmt(c.score)}</p><div className="mt-1 flex flex-wrap items-center gap-2"><BandBadge score={c.score} project={d.project} />{base && comparable && <span>vs {base.name}: <DeltaText delta={c.score != null && rb != null ? c.score - rb : null} /></span>}</div></div>
-            <dl className="grid grid-cols-2 gap-2"><div><dt className="text-sub">Measurement</dt><dd>{sel!.name}</dd></div><div><dt className="text-sub">Valid respondents</dt><dd>{c.n ?? 'unknown'}{r.source === 'aggregate' ? ' (aggregate entry)' : ''}</dd></div><div><dt className="text-sub">Questionnaire</dt><dd>Version {versionOf(d, sel!)?.version}</dd></div><div><dt className="text-sub">Source</dt><dd>{r.source === 'individual' ? 'Individual responses' : 'Team scores'}</dd></div></dl>
+            <div><p className="text-3xl font-semibold">{fmt(c.score)}<span className="text-base font-normal text-sub"> (scale 1–5)</span></p><div className="mt-1 flex flex-wrap items-center gap-2"><BandBadge score={c.score} project={d.project} />{base && comparable && <span>vs {base.name}: <DeltaText delta={c.score != null && rb != null ? c.score - rb : null} /></span>}</div></div>
+            <dl className="grid grid-cols-2 gap-2"><div><dt className="text-sub">Assessment</dt><dd>{sel!.name}</dd></div><div><dt className="text-sub">Valid respondents</dt><dd>{c.n ?? 'unknown'}{r.source === 'aggregate' ? ' (aggregate entry)' : ''}</dd></div><div><dt className="text-sub">Questionnaire</dt><dd>Version {versionOf(d, sel!)?.version}</dd></div><div><dt className="text-sub">Source</dt><dd>{r.source === 'individual' ? 'Individual responses' : 'Team scores'}</dd></div></dl>
             {c.n == null && <p className="text-sub">The number of respondents is unknown, so small-group protection could not be applied.</p>}
             <p className="text-sub">{DIMENSION_INFO[dim].definition}</p>
             {dist ? <div><h3 className="mb-1 font-semibold">Answer distribution</h3><div className="h-40" role="img" aria-label="Bar chart of how many answers were given for each score from 1 to 5"><ResponsiveContainer width="100%" height="100%"><BarChart data={dist.map((n, i) => ({ score: String(i + 1), answers: n }))} margin={{ left: -20 }}><XAxis dataKey="score" tick={{ fontSize: 12, fill: 'var(--sub)' }} /><YAxis allowDecimals={false} tick={{ fontSize: 12, fill: 'var(--sub)' }} /><Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)' }} /><Bar isAnimationActive={false} dataKey="answers" fill="#5e6ad2" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div><p className="text-xs text-sub">Number of item answers per score (N/A excluded).</p></div> : r.source === 'aggregate' ? <p className="text-sub">No distribution: this result was entered as a team score, not individual responses.</p> : null}
-            {comments.length > 0 && <div><h3 className="mb-1 font-semibold">Recorded comments{d.project.isDemo ? ' (fictional)' : ''}</h3><ul className="list-disc space-y-1 pl-5">{comments.map((x) => <li key={x.id}>{x.comment}</li>)}</ul><p className="mt-1 text-xs text-sub">Comments are not tied to a single dimension and do not prove a cause.</p></div>}
+            {comments.length > 0 && <div><h3 className="mb-1 font-semibold">Recorded comments{d.project.isDemo ? ' (fictional)' : ''}</h3><ul className="list-disc space-y-1 pl-5">{comments.map((x) => <li key={x.id}>{x.comment}</li>)}</ul></div>}
           </>)}
-        <div><h3 className="mb-1 font-semibold">Related actions</h3>{related.length ? <ul className="space-y-1">{related.map((a) => <li key={a.id}>{a.title} <Badge>{a.status}</Badge></li>)}</ul> : <p className="text-sub">No actions yet for this team and dimension.</p>}</div>
+        <div><h3 className="mb-1 font-semibold">Related actions</h3>{related.length ? <ul className="space-y-1">{related.map((a) => <li key={a.id}>{a.title} <Badge>{ACTION_STATUS[a.status]}</Badge></li>)}</ul> : <p className="text-sub">No actions yet for this team and dimension.</p>}</div>
         <Button variant="primary" onClick={() => nav(`/actions?new=1&team=${teamId}&dim=${dim}`)}>Plan an action</Button>
       </div>
     )
@@ -167,12 +176,11 @@ export function Progress() {
   }
 
   function Timeline() {
-    const ev = [...ms.map((m) => ({ date: m.date, label: `Measurement: ${m.name}`, kind: 'm' as const })),
+    const ev = [...ms.map((m) => ({ date: m.date, label: `Assessment: ${m.name}`, kind: 'm' as const })),
       ...d.actions.filter((a) => a.status !== 'cancelled').map((a) => ({ date: a.completedAt ?? a.dueDate, label: `${a.status === 'completed' ? 'Action completed' : 'Action due'}: ${a.title}${a.teamId ? ` (${d.teams.find((t) => t.id === a.teamId)?.name})` : ''}`, kind: 'a' as const }))].filter((e) => e.date).sort((a, b) => a.date.localeCompare(b.date))
     return (
-      <section aria-label="Intervention timeline"><h2 className="mb-1 text-lg font-semibold">Interventions and measurements</h2>
-        <Card className="p-4"><ol className="space-y-1.5 border-l border-line pl-4 text-sm">{ev.map((e, i) => <li key={i} className="relative"><span className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ${e.kind === 'm' ? 'bg-accent' : 'bg-sub'}`} /><span className="mr-2 text-xs text-sub">{ISO(e.date)}</span>{e.label}</li>)}</ol>
-          <p className="mt-3 text-xs text-sub">The timeline shows what happened when. Scores that changed after an action are not evidence that the action caused the change.</p></Card></section>
+      <section aria-label="Intervention timeline"><h2 className="mb-1 text-lg font-semibold">Interventions and assessments</h2>
+        <Card className="p-4"><ol className="space-y-1.5 border-l border-line pl-4 text-sm">{ev.map((e, i) => <li key={i} className="relative"><span className={`absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full ${e.kind === 'm' ? 'bg-accent' : 'bg-sub'}`} /><span className="mr-2 text-xs text-sub">{ISO(e.date)}</span>{e.label}</li>)}</ol></Card></section>
     )
   }
 }

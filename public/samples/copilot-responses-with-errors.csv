@@ -1,0 +1,11 @@
+﻿team,respondent,q_aw_1,q_aw_2,q_de_1,q_de_2,q_kn_1,q_kn_2,q_ab_1,q_ab_2,q_re_1,q_re_2,comment
+Administration,F3-ADM-01,5,3,4,4,3,3,4,4,3,3,
+Administration,F3-ADM-02,4,5,4,4,3,4,3,4,5,3,
+Finance,F3-FIN-01,3,3,4,4,2,3,3,3,4,4,
+Finance,F3-FIN-02,5,3,4,4,4,4,3,2,3,3,
+Legal,F3-LEG-01,4,5,3,4,4,3,2,4,4,3,
+Legal,F3-LEG-02,5,4,4,3,4,4,4,3,4,2,
+Administration,ERR-01,7,3,4,4,3,3,4,4,3,3,
+Compliance,ERR-02,5,3,4,4,3,3,4,4,3,3,
+Administration,,5,3,4,4,3,3,4,4,3,3,
+Administration,ERR-04,5,3,4,4,'=SUM(C2:C5),3,4,4,3,3,

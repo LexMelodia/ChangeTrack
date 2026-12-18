@@ -39,7 +39,7 @@ export function Actions() {
 
   return (
     <div>
-      <PageHeader title="Actions" subtitle="Plan what to do about the findings, track progress, and later review what the next measurement shows."
+      <PageHeader title="Actions" subtitle="Plan what to do about the findings, track progress, and later review what the next assessment shows."
         actions={<Button variant="primary" onClick={() => setEditing(blank())}><Plus size={16} /> New action</Button>} />
       <div className="mb-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Select aria-label="Filter by team" value={fTeam} onChange={(e) => setF('ft', e.target.value)}><option value="">All teams</option><option value="all">Whole project</option>{d.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
@@ -51,12 +51,12 @@ export function Actions() {
       {list.length === 0 ? (
         <Empty title={filtered ? 'No actions match these filters' : 'No actions yet'} action={<Button variant="primary" onClick={() => setEditing(blank())}>New action</Button>}>{filtered ? 'Try resetting the filters.' : 'Start from a finding, a suggestion or a blank form.'}</Empty>
       ) : (
-        <TableWrap><table className="w-full"><thead><tr><th className={th}>Action</th><th className={th}>Team</th><th className={th}>Dimension</th><th className={th}>Owner</th><th className={th}>Due</th><th className={th}>Status</th><th className={th}>Priority</th><th className={th}>Review</th><th className={th} /></tr></thead>
+        <TableWrap><table className="w-full"><thead><tr><th className={th}>Action</th><th className={th}>Team</th><th className={th}>Dimension</th><th className={th}>Owner</th><th className={th}>Due</th><th className={th}>Status</th><th className={th}>Priority</th><th className={th}>Score before → after</th><th className={th} /></tr></thead>
           <tbody>{list.map((a) => { const rv = reviewAction(d, a); return (
             <tr key={a.id}><td className={`${td} min-w-56 font-medium`}>{a.title}</td><td className={td}>{d.teams.find((t) => t.id === a.teamId)?.name ?? 'All teams'}</td><td className={td}>{dimLabel(a.dimension)}</td><td className={td}>{a.owner || '—'}</td>
               <td className={`${td} whitespace-nowrap`}>{ISO(a.dueDate)} {isOverdue(a) && <Badge tone="bad">Overdue</Badge>}</td>
               <td className={td}><Select aria-label={`Status of ${a.title}`} className="w-36" value={a.status} onChange={async (e) => { await saveAction({ ...a, status: e.target.value as ActionStatus }); toast('Status updated.') }}>{(Object.keys(ACTION_STATUS) as ActionStatus[]).map((s) => <option key={s} value={s}>{ACTION_STATUS[s]}</option>)}</Select></td>
-              <td className={td}><Badge tone={a.priority === 'high' ? 'bad' : a.priority === 'medium' ? 'warn' : 'neutral'}>{a.priority}</Badge></td>
+              <td className={td}><Badge tone={a.priority === 'high' ? 'bad' : a.priority === 'medium' ? 'warn' : 'neutral'}>{a.priority[0].toUpperCase() + a.priority.slice(1)}</Badge></td>
               <td className={`${td} text-xs text-sub`}>{rv?.comparable ? `${fmt(rv.from)} → ${fmt(rv.to)}` : a.reviewMeasurementId ? 'Not comparable' : '—'}</td>
               <td className={`${td} whitespace-nowrap`}><Button small variant="ghost" onClick={() => setEditing(a)}>Edit</Button><Button small variant="ghost" onClick={async () => { if (await confirm({ title: 'Delete this action?', danger: true, confirmLabel: 'Delete', body: <p>“{a.title}” will be removed.</p> })) { await deleteAction(a.id); toast('Action deleted.') } }}>Delete</Button></td></tr>) })}</tbody></table></TableWrap>)}
       {editing && <ActionForm key={editing.id ?? 'new'} initial={editing} onClose={() => setEditing(null)} />}
@@ -105,8 +105,8 @@ function ActionForm({ initial, onClose }: { initial: Draft; onClose: () => void 
             <Field label="Description"><Textarea value={a.description ?? ''} onChange={(e) => set({ description: e.target.value })} /></Field>
             <Field label="Expected outcome"><Textarea value={a.expectedOutcome ?? ''} onChange={(e) => set({ expectedOutcome: e.target.value })} /></Field>
             <Field label="Measurable success criterion"><Input value={a.successCriterion ?? ''} onChange={(e) => set({ successCriterion: e.target.value })} /></Field>
-            <Field label="Review against measurement" hint="Choose a later measurement to compare this team and dimension before and after."><Select value={a.reviewMeasurementId ?? ''} onChange={(e) => set({ reviewMeasurementId: e.target.value || null })}><option value="">No review yet</option>{d.measurements.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
-            {rv && <p className="rounded-md bg-muted px-3 py-2 text-sm">{rv.comparable ? <>Between “{rv.fromName}” and “{rv.toName}”, {dimLabel(a.dimension ?? null)}{a.teamId ? ` for ${d.teams.find((t) => t.id === a.teamId)?.name}` : ''} changed from {fmt(rv.from)} to {fmt(rv.to)}{rv.from != null && rv.to != null ? ` (${fmtDelta(rv.to - rv.from)} points)` : ''}. Other factors may also have contributed; this does not show that the action caused the change.</> : rv.reason}</p>}
+            <Field label="Review against assessment" hint="Choose a later assessment to compare this team and dimension before and after."><Select value={a.reviewMeasurementId ?? ''} onChange={(e) => set({ reviewMeasurementId: e.target.value || null })}><option value="">No review yet</option>{d.measurements.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
+            {rv && <p className="rounded-md bg-muted px-3 py-2 text-sm">{rv.comparable ? <>Between “{rv.fromName}” and “{rv.toName}”, {dimLabel(a.dimension ?? null)}{a.teamId ? ` for ${d.teams.find((t) => t.id === a.teamId)?.name}` : ''} changed from {fmt(rv.from)} to {fmt(rv.to)}{rv.from != null && rv.to != null ? ` (${fmtDelta(rv.to - rv.from)} points)` : ''}.</> : rv.reason}</p>}
           </div>}
         </>}
       </div>

@@ -44,8 +44,8 @@ export function validateImport(i: ValidateInput): ValidationResult {
   if (meta.schemaVersion != null && meta.schemaVersion !== SCHEMA_VERSION) add(0, 'schemaVersion', `Unsupported schema version ${meta.schemaVersion}. This app reads version ${SCHEMA_VERSION}.`)
   if (meta.recordType && meta.recordType !== recordType) add(0, 'recordType', `This file contains "${meta.recordType}" records, but you selected "${recordType}". Choose the matching record type.`)
   if (meta.projectId && meta.projectId !== data.project.id) add(0, 'projectId', 'This file was created for a different project.')
-  if (meta.questionnaireVersionId && meta.questionnaireVersionId !== version.id) add(0, 'questionnaireVersionId', `This file was created for a different questionnaire version than the one used by "${measurement.name}" (version ${version.version}). Download a new template for this measurement.`)
-  if (meta.measurementId && meta.measurementId !== measurement.id) add(0, 'measurementId', `This file was created for a different measurement than "${measurement.name}".`, 'warning')
+  if (meta.questionnaireVersionId && meta.questionnaireVersionId !== version.id) add(0, 'questionnaireVersionId', `This file was created for a different questionnaire version than the one used by "${measurement.name}" (version ${version.version}). Download a new template for this assessment.`)
+  if (meta.measurementId && meta.measurementId !== measurement.id) add(0, 'measurementId', `This file was created for a different assessment than "${measurement.name}".`, 'warning')
   if (meta.measurementDate && !/^\d{4}-\d{2}-\d{2}$/.test(meta.measurementDate)) add(0, 'measurementDate', `Invalid date "${meta.measurementDate}". Use YYYY-MM-DD.`)
 
   const fields = fieldsFor(recordType, version)
@@ -81,14 +81,14 @@ export function validateImport(i: ValidateInput): ValidationResult {
     const teamRaw = str(get('team'))
     if (!teamRaw) return reject(row, 'team', 'Team is required.')
     const team = teamBy(teamRaw)
-    if (!team) return reject(row, 'team', `Unknown team "${teamRaw}". This measurement includes: ${data.teams.filter((t) => measurement.teamIds.includes(t.id)).map((t) => t.name).join(', ')}.`)
+    if (!team) return reject(row, 'team', `Unknown team "${teamRaw}". This assessment includes: ${data.teams.filter((t) => measurement.teamIds.includes(t.id)).map((t) => t.name).join(', ')}.`)
 
     if (recordType === 'responses') {
       const respondent = str(get('respondent'))
       if (!respondent) return reject(row, 'respondent', 'Respondent alias is required.')
       const key = `${team.id}|${respondent.toLowerCase()}`
       if (seenResp.has(key)) return reject(row, 'respondent', `Duplicate respondent "${respondent}" for team ${team.name} in this file.`)
-      if (existingAliases.has(key)) return reject(row, 'respondent', `Respondent "${respondent}" already exists in this measurement for team ${team.name}.`)
+      if (existingAliases.has(key)) return reject(row, 'respondent', `Respondent "${respondent}" already exists in this assessment for team ${team.name}.`)
       const answers: Record<string, number | null> = {}
       let bad = false
       for (const q of version.questions) {
@@ -136,7 +136,7 @@ export function validateImport(i: ValidateInput): ValidationResult {
     const set = new Set(out.overlaps)
     const keep = <T extends { row: number; team: Team }>(xs: T[]) => xs.filter((x) => {
       if (!set.has(x.team.name)) return true
-      add(x.row, 'team', `Team ${x.team.name} already has ${recordType === 'responses' ? 'aggregate team results' : 'results'} for this measurement. Choose "replace existing" to overwrite them.`)
+      add(x.row, 'team', `Team ${x.team.name} already has ${recordType === 'responses' ? 'aggregate team results' : 'results'} for this assessment. Choose "replace existing" to overwrite them.`)
       rejected.add(x.row)
       return false
     })

@@ -1,4 +1,4 @@
-import { BarChart3, ChevronDown, ClipboardList, FileText, FolderKanban, LayoutDashboard, ListChecks, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings as Cog, Sun, TrendingUp } from 'lucide-react'
+import { BarChart3, ChevronDown, ClipboardList, FileText, FolderKanban, LayoutDashboard, ListChecks, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings as Cog, Sun, TrendingUp, Upload } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
@@ -91,7 +91,7 @@ function Palette() {
 }
 
 export function Shell(): ReactNode {
-  const { theme, setTheme, openDialog, data } = useApp()
+  const { setTheme, openDialog, data } = useApp()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('changetrack.sidebar') === '1')
   const [mobile, setMobile] = useState(false)
   const loc = useLocation()
@@ -117,6 +117,9 @@ export function Shell(): ReactNode {
       {NAV.map((n) => link(n.to, n.label, n.icon, n.end))}
       <div className="my-2 border-t border-line" />
       {link('/reports', 'Reports & exports', FileText)}
+      <button onClick={() => { setMobile(false); openDialog('import') }} title="Import data" className={cx('flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-fg hover:bg-muted', collapsed && 'lg:justify-center lg:px-0')}>
+        <Upload size={17} className="shrink-0" /><span className={cx(collapsed && 'lg:sr-only')}>Import data</span>
+      </button>
       <div className="mt-auto flex flex-col gap-1">
         {link('/settings', 'Settings', Cog)}
         <button onClick={() => setCollapsed((c) => !c)} className="hidden h-9 items-center gap-2.5 rounded-md px-2.5 text-sm text-sub hover:bg-muted lg:flex" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
@@ -152,7 +155,6 @@ export function Shell(): ReactNode {
       <ImportWizard />
       <TemplateDialog />
       <ProjectWizard />
-      <span hidden>{theme}</span>
     </div>
   )
 }

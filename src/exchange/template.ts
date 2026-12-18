@@ -11,13 +11,16 @@ export interface TemplateInput {
   teams: Team[]
   recordType: RecordType
   example: boolean
+  /** Pre-filled data rows (used to build the demo sample files); leave out for ordinary templates. */
+  rows?: Row[]
 }
 
-type Row = Record<string, string | number | null>
+export type Row = Record<string, string | number | null>
 
 export function templateRows(i: TemplateInput): { headers: string[]; rows: Row[] } {
   const fields = fieldsFor(i.recordType, i.version)
   const headers = fields.map((f) => f.id)
+  if (i.rows) return { headers, rows: i.rows }
   const rows: Row[] = []
   if (i.example) {
     if (i.recordType === 'responses') {
@@ -51,7 +54,7 @@ export function toCsv(i: TemplateInput): string {
 
 export const instructionsText = (i: TemplateInput) => [
   ...instructionLines(i.recordType), '',
-  `Project: ${i.project.name}`, `Measurement: ${i.measurement.name} (${i.measurement.date})`, `Questionnaire version: ${i.version.version}`, '',
+  `Project: ${i.project.name}`, `Assessment: ${i.measurement.name} (${i.measurement.date})`, `Questionnaire version: ${i.version.version}`, '',
   'Columns:', ...fieldsFor(i.recordType, i.version).map((f) => `  ${f.id} â€” ${f.label}${f.required ? ' (required)' : ''}`), '',
   `Teams: ${i.teams.map((t) => t.name).join(', ')}`,
   'Scale: 1 = ' + i.version.anchors[0] + ' â€¦ 5 = ' + i.version.anchors[4] + '; N/A or blank = not answered.',
@@ -135,7 +138,7 @@ export async function toXlsx(i: TemplateInput): Promise<Uint8Array> {
     }
     return ws
   }
-  build(sheetName, [])
+  build(sheetName, i.rows ?? [])
   if (i.example) build('Examples', rows)
   const buf = await wb.xlsx.writeBuffer()
   return new Uint8Array(buf as ArrayBuffer)

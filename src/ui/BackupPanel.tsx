@@ -24,7 +24,7 @@ export function BackupPanel() {
   const restore = async () => {
     const b = preview!.backup!
     if (b.scope === 'workspace') {
-      if (!(await confirm({ title: 'Replace the whole workspace?', danger: true, confirmLabel: 'Replace workspace', body: <div className="space-y-2"><p>All projects, measurements, responses and settings currently in this browser will be replaced by the backup. This cannot be undone.</p>{backupFirst}</div> }))) return
+      if (!(await confirm({ title: 'Replace the whole workspace?', danger: true, confirmLabel: 'Replace workspace', body: <div className="space-y-2"><p>All projects, assessments, responses and settings currently in this browser will be replaced by the backup. This cannot be undone.</p>{backupFirst}</div> }))) return
       await restoreWorkspace(b)
     } else {
       const conflicts = preview!.projects.filter((p) => p.exists)

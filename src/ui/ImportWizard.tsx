@@ -12,6 +12,7 @@ import { csvIssueReport, validateImport } from '../exchange/validate'
 import { useApp } from './app'
 import { Badge, Button, Dialog, Field, Input, Select, TableWrap, td, th, useFeedback } from './kit'
 import { download, readBytes } from './download'
+import { SampleFiles } from './SampleFiles'
 
 type Step = 'file' | 'setup' | 'preview' | 'done'
 
@@ -33,7 +34,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
   const [tableName, setTableName] = useState('')
   const [rt, setRt] = useState<RecordType>('responses')
   const [target, setTarget] = useState('new')
-  const [newName, setNewName] = useState('Imported measurement')
+  const [newName, setNewName] = useState('Imported assessment')
   const [newDate, setNewDate] = useState(today())
   const [mapping, setMapping] = useState<Record<string, string>>({})
   const [replace, setReplace] = useState(false)
@@ -47,7 +48,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
   const measurement: Measurement = useMemo(() => {
     const ex = data.measurements.find((m) => m.id === target)
     if (ex) return ex
-    return { id: newId('msr'), projectId: data.project.id, name: newName || 'Imported measurement', date: newDate, status: 'draft', questionnaireVersionId: latest.id, teamIds: teams.map((t) => t.id), createdAt: nowIso(), updatedAt: nowIso() }
+    return { id: newId('msr'), projectId: data.project.id, name: newName || 'Imported assessment', date: newDate, status: 'draft', questionnaireVersionId: latest.id, teamIds: teams.map((t) => t.id), createdAt: nowIso(), updatedAt: nowIso() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, newName, newDate, data.measurements.length])
   const isNew = !data.measurements.some((m) => m.id === target)
@@ -102,7 +103,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
         step === 'setup' ? <><Button onClick={() => setStep('file')}>Back</Button><Button variant="primary" disabled={!validation} onClick={() => setStep('preview')}>Review import</Button></>
         : step === 'preview' ? <><Button onClick={() => setStep('setup')}>Back</Button><Button onClick={onClose}>Cancel import</Button>
           <Button variant="primary" disabled={busy || accepted === 0 || !!validation?.fatal} onClick={run}>{errors.length && accepted ? `Import ${accepted} valid ${accepted === 1 ? 'record' : 'records'} only` : `Import ${accepted} ${accepted === 1 ? 'record' : 'records'}`}</Button></>
-        : step === 'done' ? <><Button onClick={undo}>Undo this import</Button><Button variant="primary" onClick={() => { onClose(); nav(`/assessments/${batch!.measurementId}`) }}>Open measurement</Button></>
+        : step === 'done' ? <><Button onClick={undo}>Undo this import</Button><Button variant="primary" onClick={() => { onClose(); nav(`/assessments/${batch!.measurementId}`) }}>Open assessment</Button></>
         : <Button onClick={onClose}>Cancel</Button>}>
       {step === 'file' && (
         <div>
@@ -115,6 +116,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
           </label>
           {error && <p role="alert" className="mt-3 rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">{error}</p>}
           <p className="mt-3 text-sm text-sub">No template yet? Close this and choose <strong>Download a template</strong> first.</p>
+          <SampleFiles />
         </div>
       )}
       {step === 'setup' && file && table && (
@@ -123,8 +125,8 @@ function Wizard({ onClose }: { onClose: () => void }) {
           <div className="grid gap-3 sm:grid-cols-2">
             {file.tables.length > 1 && <Field label="Sheet"><Select value={tableName} onChange={(e) => chooseTable(file, e.target.value)}>{file.tables.map((t) => <option key={t.name} value={t.name}>{t.name} ({t.rows.length} rows)</option>)}</Select></Field>}
             <Field label="Record type"><Select value={rt} onChange={(e) => setRt(e.target.value as RecordType)}><option value="responses">Individual responses</option><option value="aggregate">Team scores (aggregated)</option></Select></Field>
-            <Field label="Import into"><Select value={target} onChange={(e) => setTarget(e.target.value)}>{data.measurements.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.status})</option>)}<option value="new">A new measurement…</option></Select></Field>
-            {isNew && <><Field label="New measurement name"><Input value={newName} onChange={(e) => setNewName(e.target.value)} /></Field><Field label="Date"><Input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} /></Field></>}
+            <Field label="Import into"><Select value={target} onChange={(e) => setTarget(e.target.value)}>{data.measurements.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.status})</option>)}<option value="new">A new assessment…</option></Select></Field>
+            {isNew && <><Field label="New assessment name"><Input value={newName} onChange={(e) => setNewName(e.target.value)} /></Field><Field label="Date"><Input type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} /></Field></>}
           </div>
           <div>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Column mapping</h3>
@@ -143,7 +145,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
           <div className="flex flex-wrap gap-2"><Badge tone="good">{accepted} valid</Badge><Badge tone={errors.length ? 'bad' : 'neutral'}>{validation.rejectedRows} rejected</Badge><Badge tone="warn">{validation.issues.length - errors.length} warnings</Badge></div>
           {validation.overlaps.length > 0 && (
             <label className="flex items-start gap-2 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn"><input type="checkbox" className="mt-1" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
-              <span>These teams already have results in this measurement: {validation.overlaps.join(', ')}. Tick to replace them explicitly; otherwise those rows are rejected.</span></label>)}
+              <span>These teams already have results in this assessment: {validation.overlaps.join(', ')}. Tick to replace them explicitly; otherwise those rows are rejected.</span></label>)}
           {validation.issues.length > 0 && (
             <div><div className="mb-1 flex items-center justify-between"><h3 className="text-sm font-semibold">Issues</h3><Button small onClick={() => download('import-issues.csv', csvIssueReport(validation.issues), 'text/csv')}>Download error report</Button></div>
               <TableWrap><div className="max-h-56 overflow-y-auto"><table className="w-full"><thead><tr><th className={th}>Row</th><th className={th}>Field</th><th className={th}>Problem</th></tr></thead>
@@ -153,7 +155,7 @@ function Wizard({ onClose }: { onClose: () => void }) {
               <TableWrap><table className="w-full"><thead><tr><th className={th}>Row</th><th className={th}>Team</th><th className={th}>{rt === 'responses' ? 'Respondent' : 'Respondents'}</th><th className={th}>{rt === 'responses' ? 'Answers filled' : 'Scores filled'}</th></tr></thead>
                 <tbody>{rt === 'responses' ? validation.responses.slice(0, 5).map((r) => <tr key={r.row}><td className={td}>{r.row}</td><td className={td}>{r.team.name}</td><td className={td}>{r.respondent}</td><td className={td}>{Object.values(r.answers).filter((x) => x !== null).length}/{Object.keys(r.answers).length}</td></tr>)
                   : validation.aggregates.slice(0, 5).map((r) => <tr key={r.row}><td className={td}>{r.row}</td><td className={td}>{r.team.name}</td><td className={td}>{r.counts.awareness ?? 'unknown'}</td><td className={td}>{Object.values(r.scores).filter((x) => x !== null).length}/5</td></tr>)}</tbody></table></TableWrap></div>)}
-          <p className="text-sm text-sub">{isNew ? `A new draft measurement "${measurement.name}" will be created. ` : ''}Nothing is saved until you press the import button. You can undo an import later if the records have not been edited.</p>
+          <p className="text-sm text-sub">{isNew ? `A new draft assessment "${measurement.name}" will be created. ` : ''}Nothing is saved until you press the import button. You can undo an import later if the records have not been edited.</p>
         </div>
       )}
       {step === 'done' && batch && <p className="text-sm">Imported <strong>{batch.created.length}</strong> records{batch.rejected ? ` (${batch.rejected} rows skipped)` : ''} into <strong>{measurement.name}</strong>. You can undo this import now or later from Assessments → Import history.</p>}

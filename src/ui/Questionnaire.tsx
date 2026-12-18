@@ -22,7 +22,7 @@ export function QuestionnaireEditor() {
     const ok = await confirm({
       title: `Publish version ${current.version + 1}?`, confirmLabel: 'Publish',
       body: sameStructure
-        ? <p>The set of questions is unchanged (wording or labels only), so scores stay comparable with version {current.version}. Earlier measurements keep their original version.</p>
+        ? <p>The set of questions is unchanged (wording or labels only), so scores stay comparable with version {current.version}. Earlier assessments keep their original version.</p>
         : <p>You added or removed questions. Scores from this version <strong>will not be compared</strong> with earlier versions, and trend deltas across versions will be disabled. Earlier responses keep their original version.</p>,
     })
     if (!ok) return
@@ -31,7 +31,7 @@ export function QuestionnaireEditor() {
   }
   return (
     <div className="space-y-4">
-      <p className="text-sm text-sub">Editing creates a new published version. Existing measurements and their responses keep the version they were collected with. Current version: <strong>{current.version}</strong>.</p>
+      <p className="text-sm text-sub">Editing creates a new published version. Existing assessments and their responses keep the version they were collected with. Current version: <strong>{current.version}</strong>.</p>
       <Card className="p-4">
         <h3 className="mb-2 font-semibold">Answer scale (1–5)</h3>
         <div className="grid gap-2 sm:grid-cols-5">{anchors.map((a, i) => <Field key={i} label={`${i + 1}`}><Input value={a} onChange={(e) => setAnchors(anchors.map((x, n) => (n === i ? e.target.value : x)))} /></Field>)}</div>
@@ -52,7 +52,7 @@ export function QuestionnaireEditor() {
         <Button disabled={!dirty} onClick={() => { setQs(current.questions); setAnchors(current.anchors) }}>Discard changes</Button>
         {dirty && !sameStructure && <Badge tone="warn">Question set changed: not comparable with earlier versions</Badge>}</div>
       <div><h3 className="mb-1 font-semibold">Version history</h3>
-        <ul className="text-sm">{[...d.versions].reverse().map((v) => <li key={v.id} className="border-t border-line py-1.5">Version {v.version} · {v.questions.length} questions · used by {used(v.id)} measurement(s){v.compatibleWith.length ? ' · comparable with earlier version' : v.version > 1 ? ' · not comparable with earlier versions' : ''}</li>)}</ul></div>
+        <ul className="text-sm">{[...d.versions].reverse().map((v) => <li key={v.id} className="border-t border-line py-1.5">Version {v.version} · {v.questions.length} questions · used by {used(v.id)} assessment(s){v.compatibleWith.length ? ' · comparable with earlier version' : v.version > 1 ? ' · not comparable with earlier versions' : ''}</li>)}</ul></div>
     </div>
   )
 }

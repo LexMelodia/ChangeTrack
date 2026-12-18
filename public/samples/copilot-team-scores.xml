@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<changetrack schema="changetrack.interchange" schemaVersion="1" recordType="aggregate">
+  <project id="demo_copilot" name="Copilot rollout (demo)"/>
+  <questionnaire versionId="demo_copilot_qv1" version="1">
+    <question id="q_aw_1" dimension="awareness">I understand why this change is being made.</question>
+    <question id="q_aw_2" dimension="awareness">I know how this change affects the work of my team.</question>
+    <question id="q_de_1" dimension="desire">I want to take part in making this change work.</question>
+    <question id="q_de_2" dimension="desire">I can see a personal or team benefit from this change.</question>
+    <question id="q_kn_1" dimension="knowledge">I know what I am expected to do differently.</question>
+    <question id="q_kn_2" dimension="knowledge">I have received the guidance or training I need.</question>
+    <question id="q_ab_1" dimension="ability">I can apply the new way of working in my daily tasks.</question>
+    <question id="q_ab_2" dimension="ability">I have enough time and support to practise the new way of working.</question>
+    <question id="q_re_1" dimension="reinforcement">My manager and colleagues encourage the new way of working.</question>
+    <question id="q_re_2" dimension="reinforcement">I get useful feedback on how well I am adapting.</question>
+  </questionnaire>
+  <measurement id="sample_follow_up_3" name="Follow-up 3" date="2026-12-01"/>
+  <teams>
+    <team id="demo_copilot_t_administration" name="Administration"/>
+    <team id="demo_copilot_t_finance" name="Finance"/>
+    <team id="demo_copilot_t_legal" name="Legal"/>
+    <team id="demo_copilot_t_tax" name="Tax"/>
+  </teams>
+  <instructions>
+    <line>ChangeTrack import template (schema changetrack.interchange v1).</line>
+    <line>Team results: one row per team with dimension scores (1–5, decimals allowed) and the number of valid respondents if known.</line>
+    <line>Leave a score or the respondent count blank if it is unknown. Do not enter 0 for missing values.</line>
+    <line>Do not rename the column headers: they are stable IDs used to match your data.</line>
+    <line>Teams must match the team names listed in the Reference Data (or JSON/XML &quot;teams&quot;) section.</line>
+    <line>Nothing is saved until you review the preview and confirm the import.</line>
+  </instructions>
+  <records>
+    <record team="Administration" respondents="27">
+      <score dimension="awareness">4.2</score>
+      <score dimension="desire">3.9</score>
+      <score dimension="knowledge">3.1</score>
+      <score dimension="ability">3</score>
+      <score dimension="reinforcement">3.5</score>
+      <note/>
+    </record>
+    <record team="Finance" respondents="37">
+      <score dimension="awareness">4.2</score>
+      <score dimension="desire">3.9</score>
+      <score dimension="knowledge">3.4</score>
+      <score dimension="ability">3.3</score>
+      <score dimension="reinforcement">3.5</score>
+      <note/>
+    </record>
+    <record team="Legal" respondents="22">
+      <score dimension="awareness">3.8</score>
+      <score dimension="desire">3.5</score>
+      <score dimension="knowledge">3.2</score>
+      <score dimension="ability">3.2</score>
+      <score dimension="reinforcement">3.1</score>
+      <note/>
+    </record>
+    <record team="Tax" respondents="34">
+      <score dimension="awareness">4.2</score>
+      <score dimension="desire">3.9</score>
+      <score dimension="knowledge">3.9</score>
+      <score dimension="ability">3.9</score>
+      <score dimension="reinforcement">3.5</score>
+      <note/>
+    </record>
+  </records>
+</changetrack>

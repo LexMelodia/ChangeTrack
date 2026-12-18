@@ -5,6 +5,7 @@ import { SUGGESTIONS } from '../domain/defaults'
 import { DIMENSIONS, DIMENSION_INFO, PROJECT_KINDS } from '../domain/types'
 import { useApp, useData } from '../ui/app'
 import { Badge, Button, Card, Empty, PageHeader } from '../ui/kit'
+import { HowToRead } from '../ui/HowToRead'
 import { BandBadge, DeltaText, ISO, TextLink, actionLink, dimLabel, evidenceLink } from '../ui/shared'
 
 export function Overview() {
@@ -27,7 +28,7 @@ export function Overview() {
   const overdue = open.filter((a) => isOverdue(a)).length
   const comments = top && latest ? d.responses.filter((r) => r.measurementId === latest.id && r.teamId === top.team.id && r.comment.trim()).slice(0, 3).map((r) => r.comment) : []
   const events = [
-    ...d.measurements.filter((m) => m.status === 'completed').map((m) => ({ when: m.date, text: `Measurement completed: ${m.name}` })),
+    ...d.measurements.filter((m) => m.status === 'completed').map((m) => ({ when: m.date, text: `Assessment completed: ${m.name}` })),
     ...d.actions.map((a) => ({ when: a.createdAt.slice(0, 10), text: `Action created: ${a.title}` })),
     ...d.actions.filter((a) => a.completedAt).map((a) => ({ when: a.completedAt!, text: `Action completed: ${a.title}` })),
     ...d.batches.filter((b) => b.status === 'applied').map((b) => ({ when: b.createdAt.slice(0, 10), text: `Data imported from ${b.fileName}` })),
@@ -38,15 +39,16 @@ export function Overview() {
   return (
     <div className="space-y-6">
       <PageHeader title={d.project.name}
-        subtitle={<>ChangeTrack shows how teams are adapting to a change, where they may be stuck, and what to do next. {d.project.goal}</>}
-        actions={<Button variant="primary" onClick={() => openDialog('newAssessment')}><Plus size={16} /> New assessment</Button>} />
+        subtitle={d.project.goal}
+        actions={<><HowToRead /><Button variant="primary" onClick={() => openDialog('newAssessment')}><Plus size={16} /> New assessment</Button></>} />
       <p className="-mt-3 text-sm text-sub">
-        {PROJECT_KINDS[d.project.kind]} · {d.teams.filter((t) => !t.archived).map((t) => t.name).join(', ')} · {latest ? <>Current measurement: <strong className="text-fg">{latest.name}</strong> ({ISO(latest.date)})</> : 'No completed measurement yet'}
+        {PROJECT_KINDS[d.project.kind]} · {d.teams.filter((t) => !t.archived).map((t) => t.name).join(', ')} · {latest && <>Current assessment: <strong className="text-fg">{latest.name}</strong> ({ISO(latest.date)}) · </>}<button type="button" onClick={() => openDialog('import')} className="font-medium text-accent hover:underline">Import data from Excel, CSV, JSON or XML</button>
       </p>
 
       {!latest ? (
         <Empty title="No completed assessment yet" action={<Button variant="primary" onClick={() => openDialog('newAssessment')}>Start your first assessment</Button>}>
-          Complete a questionnaire, enter team scores or import data, then mark the measurement as completed to see findings here.
+          Complete a questionnaire, enter team scores or import data, then mark the assessment as completed to see findings here.
+          {' '}Enter responses here or import them from a file (Excel, CSV, JSON, XML). ChangeTrack does not send survey links.
         </Empty>
       ) : (
         <Card className={`p-5 ${top ? 'border-l-4 border-l-accent' : ''}`} aria-label="Key finding">
@@ -55,7 +57,7 @@ export function Overview() {
               <p className="text-xs font-semibold uppercase tracking-wide text-accent">Key finding · {latest.name}</p>
               <h2 className="mt-1 text-xl font-semibold">{top.team.name} may be held back at {dimLabel(top.barrier.dimension)}</h2>
               <p className="mt-2 max-w-3xl text-[15px]">
-                <strong>Evidence:</strong> {dimLabel(top.barrier.dimension)} in {top.team.name} scores <strong>{fmt(top.barrier.score)}</strong> (warning level ≤ {fmt(warn)}, target ≥ {fmt(d.project.targetThreshold)})
+                <strong>Evidence:</strong> {dimLabel(top.barrier.dimension)} in {top.team.name} scores <strong>{fmt(top.barrier.score)}</strong> (scale 1–5, warning level ≤ {fmt(warn)}, target ≥ {fmt(d.project.targetThreshold)})
                 {top.result.dims[top.barrier.dimension].n != null ? ` from ${top.result.dims[top.barrier.dimension].n} valid respondents` : ' (respondent count not recorded)'}.
                 {top.barrier.dimension !== 'awareness' && <> Earlier dimensions are {DIMENSIONS.slice(0, DIMENSIONS.indexOf(top.barrier.dimension)).map((x) => `${DIMENSION_INFO[x].label} ${fmt(top.result.dims[x].score)}`).join(', ')}.</>}
                 {top.deltaComparable && top.baselineScore != null && <> Since baseline it changed by <strong>{fmtDelta(top.barrier.score - top.baselineScore)}</strong> points.</>}
@@ -64,7 +66,7 @@ export function Overview() {
               {comments.length > 0 && (
                 <div className="mt-3 max-w-3xl rounded-md bg-muted px-3 py-2 text-sm"><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-sub">Recorded comments from {top.team.name}{d.project.isDemo ? ' (fictional)' : ''}</p>
                   <ul className="list-disc space-y-0.5 pl-5">{comments.map((c, i) => <li key={i}>{c}</li>)}</ul></div>)}
-              <p className="mt-3 max-w-3xl text-sm"><strong>Suggested next step:</strong> {suggestion!.title}. <span className="text-sub">The scores show where to look; they do not explain why people responded this way.</span></p>
+              <p className="mt-3 max-w-3xl text-sm"><strong>Suggested next step:</strong> {suggestion!.title}.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button variant="primary" onClick={() => nav(evidenceLink(top))}>Inspect evidence <ArrowRight size={15} /></Button>
                 <Button onClick={() => nav(actionLink(top.team.id, top.barrier.dimension))}>Plan an action</Button>
@@ -75,7 +77,7 @@ export function Overview() {
             <>
               <p className="text-xs font-semibold uppercase tracking-wide text-sub">Key finding · {latest.name}</p>
               <h2 className="mt-1 text-xl font-semibold">No team is at or below the warning level</h2>
-              <p className="mt-2 max-w-3xl text-sm text-sub">No team has a dimension score at or below {fmt(warn)}. This is not proof of readiness: scores are self-reported, only available teams and respondents are included{hasSuppressedTeams(d, latest) ? ', and some small groups are hidden to protect privacy' : ''}.</p>
+              <p className="mt-2 max-w-3xl text-sm text-sub">No team has a dimension score at or below {fmt(warn)}{hasSuppressedTeams(d, latest) ? ', though some small groups are hidden' : ''}.</p>
               <div className="mt-3"><TextLink to="/progress">Review team results</TextLink></div>
             </>
           )}
@@ -85,7 +87,7 @@ export function Overview() {
       {latest && pr && part && (
         <section aria-label="Key figures" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Card className="p-4"><p className="text-sm text-sub">Assessment score</p><p className="mt-1 text-3xl font-semibold">{fmt(pr.overall)}<span className="text-base font-normal text-sub"> / 5</span></p>
-            <p className="mt-1 text-xs text-sub">{prBase ? <>vs baseline <DeltaText delta={pr.overall != null && prBase.overall != null ? pr.overall - prBase.overall : null} /> · </> : base && !comparable ? 'Baseline uses a different questionnaire · ' : ''}descriptive average, not a validated index</p></Card>
+            <p className="mt-1 text-xs text-sub">{prBase ? <>vs baseline <DeltaText delta={pr.overall != null && prBase.overall != null ? pr.overall - prBase.overall : null} /></> : base && !comparable ? 'Baseline uses a different questionnaire' : 'No baseline yet'}</p></Card>
           <Card className="p-4"><p className="text-sm text-sub">Participation</p><p className="mt-1 text-3xl font-semibold">{pct(part.rate)}</p>
             <p className="mt-1 text-xs text-sub">{part.eligible ? `${part.responded} of ${part.eligible} eligible people` : 'Respondent counts not recorded'}{part.unknownTeams ? ` · ${part.unknownTeams} team(s) unknown` : ''}</p></Card>
           <Card className="p-4"><p className="text-sm text-sub">Actual adoption{metric ? `: ${metric.name}` : ''}</p><p className="mt-1 text-3xl font-semibold">{ad && metric?.kind === 'ratio' ? pct(ad.value) : 'N/A'}</p>
@@ -97,7 +99,8 @@ export function Overview() {
 
       {latest && pr && (
         <section aria-label="ADKAR profile">
-          <h2 className="mb-2 text-lg font-semibold">ADKAR profile</h2>
+          <h2 className="text-lg font-semibold">ADKAR profile</h2>
+          <p className="mb-2 text-sm text-sub">Awareness → Desire → Knowledge → Ability → Reinforcement: the five stages people go through in a change.</p>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             {DIMENSIONS.map((dim) => {
               const s = pr.scores[dim]
@@ -113,7 +116,6 @@ export function Overview() {
               )
             })}
           </div>
-          <p className="mt-2 text-xs text-sub">Teams combined by respondent counts where all are known, otherwise an unweighted team average. Calculated from unrounded values, shown to one decimal. Illustrative operationalisation of the ADKAR model; not an official or validated assessment.</p>
         </section>
       )}
 

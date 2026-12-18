@@ -47,7 +47,7 @@ export function ExportPanel() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Field label="Projects"><Select value={scopeP} onChange={(e) => setScopeP(e.target.value as 'current' | 'all')}><option value="current">{cur.project.name}</option><option value="all">All projects</option></Select></Field>
           <Field label="Team"><Select disabled={scopeP === 'all'} value={team} onChange={(e) => setTeam(e.target.value)}><option value="">All teams</option>{cur.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
-          <Field label="Measurement"><Select disabled={scopeP === 'all'} value={mid} onChange={(e) => setMid(e.target.value)}><option value="">All measurements</option>{completed(cur).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
+          <Field label="Assessment"><Select disabled={scopeP === 'all'} value={mid} onChange={(e) => setMid(e.target.value)}><option value="">All assessments</option>{completed(cur).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</Select></Field>
           <Field label="From date"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field label="To date"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
         </div></Card>

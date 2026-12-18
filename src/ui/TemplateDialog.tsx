@@ -6,6 +6,7 @@ import { nowIso, type Measurement } from '../domain/types'
 import { useApp } from './app'
 import { Button, Dialog, Field, Select, useFeedback } from './kit'
 import { download, slug } from './download'
+import { SampleFiles } from './SampleFiles'
 
 export function TemplateDialog() {
   const { dialog, closeDialog, data } = useApp()
@@ -23,7 +24,7 @@ export function TemplateDialog() {
   const build = (): TemplateInput => {
     const v = data.versions[data.versions.length - 1]
     const existing = data.measurements.find((m) => m.id === sel)
-    const m: Measurement = existing ?? { id: 'new_measurement', projectId: data.project.id, name: 'New measurement', date: today(), status: 'draft', questionnaireVersionId: v.id, teamIds: teams.map((t) => t.id), createdAt: nowIso(), updatedAt: nowIso() }
+    const m: Measurement = existing ?? { id: 'new_measurement', projectId: data.project.id, name: 'New assessment', date: today(), status: 'draft', questionnaireVersionId: v.id, teamIds: teams.map((t) => t.id), createdAt: nowIso(), updatedAt: nowIso() }
     const version = data.versions.find((x) => x.id === m.questionnaireVersionId) ?? v
     const chosen = teamIds ?? m.teamIds
     return { project: data.project, version, measurement: m, teams: data.teams.filter((t) => chosen.includes(t.id) && m.teamIds.includes(t.id) || (!existing && chosen.includes(t.id))), recordType: rt, example: kind === 'example' }
@@ -39,8 +40,8 @@ export function TemplateDialog() {
         <Button onClick={() => download('changetrack-template-instructions.txt', instructionsText(input), 'text/plain')}>Instructions (.txt)</Button>
         <Button variant="primary" disabled={busy} onClick={run}>{busy ? 'Preparing…' : 'Download template'}</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Measurement"><Select value={sel} onChange={(e) => { setMid(e.target.value); setTeamIds(null) }}>
-          {ms.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.status})</option>)}<option value="new">New measurement (created on import)</option></Select></Field>
+        <Field label="Assessment"><Select value={sel} onChange={(e) => { setMid(e.target.value); setTeamIds(null) }}>
+          {ms.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.status})</option>)}<option value="new">New assessment (created on import)</option></Select></Field>
         <Field label="Format"><Select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
           <option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option><option value="json">JSON (.json)</option><option value="xml">XML (.xml)</option></Select></Field>
         <Field label="Data type"><Select value={rt} onChange={(e) => setRt(e.target.value as RecordType)}>
@@ -54,6 +55,7 @@ export function TemplateDialog() {
           <p className="mt-2 text-xs text-sub">Questionnaire version {input.version.version}. {format === 'xlsx' ? 'Sheets: Instructions, Responses or Team Results, Questions, Reference Data' + (kind === 'example' ? ', Examples' : '') + '.' : format === 'csv' ? 'UTF-8 CSV with a header row; use the instructions file for guidance.' : 'Versioned structure with editable examples.'}</p>
         </div>
       </details>
+      <SampleFiles />
     </Dialog>
   )
 }
